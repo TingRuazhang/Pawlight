@@ -1,0 +1,82 @@
+/* The extra two controls sit on objects in the drawing room, never on the cover. */
+#overlayLayer .tiny-treasure{position:absolute;pointer-events:none;border-radius:48%;color:#fff3cc;cursor:pointer}
+#frame.hall-mode:not(.modal-open,.letter-open,.wish-open,.room-open) #overlayLayer .tiny-treasure{pointer-events:auto}
+#overlayLayer .tiny-treasure span{position:absolute;left:50%;bottom:104%;white-space:nowrap;transform:translate(-50%,.25em);transition:opacity .2s,transform .28s;color:#ffefbd;font:500 clamp(10px,1.08cqw,26px)/1.44 var(--palace);padding:.32em .93em;background:#1a1212ed;text-shadow:0 1px 5px #20130c;border:.5px solid #f3cb8277;border-radius:.23em;opacity:0;pointer-events:none}
+#overlayLayer .tiny-treasure:is(:hover,:focus-visible) span{opacity:1;transform:translate(-50%,0)}
+#overlayLayer #newYearClock{top:32.3%;left:18.66%;width:8.1%;height:13.9%}
+#overlayLayer #treeChime{left:46.15%;width:7.7%;height:13.53%;top:7.75%}
+#carillon[hidden],#carillon [hidden]{display:none}
+#carillon{position:absolute;inset:0;z-index:39;overflow:hidden;isolation:isolate;color:#fff4ce;font:500 1cqw/1.5 var(--palace);outline:0;background:#112946;animation:open-clock .52s cubic-bezier(.08,.74,.28,1) both}
+@keyframes open-clock{from{opacity:0}to{opacity:1}}
+#clockNegative,#clockHands{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#carillon:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 29% 42% at 73% 41%,#07152b94 0%,#05162e66 61%,transparent),radial-gradient(ellipse at 50% 50%,transparent 55%,#14080e39)}
+#clockHands{z-index:2}
+#carillon #leaveClock{position:absolute;z-index:4;right:2.26%;top:3.9%;font:500 clamp(10px,1.06cqw,26px)/1.55 var(--palace);color:#fff2d6;border:1px solid #f1d39989;background:#171d29d6;padding:.46em 1.2em;backdrop-filter:none;border-radius:.32em}
+#carillon #leaveClock:hover{background:#56212b}
+.clock-type{position:absolute;left:54.3%;width:36.4%;top:19%;z-index:3;text-align:center;text-shadow:0 .06em .25em #051326,0 1px .72em #081223c4}
+.year-rule{display:flex;align-items:center;justify-content:center;gap:1.55em;color:#ffdc9b;font:400 1.18cqw/1.2 Georgia,'Times New Roman',serif;letter-spacing:.21em}
+.year-rule i{width:4.7em;height:1px;background:linear-gradient(90deg,transparent,#ffdf97c9);position:relative}
+.year-rule i:last-child{transform:rotate(180deg)}
+.year-rule i:after{content:'';background:#ffdf97;position:absolute;right:0;top:50%;width:.31em;height:.31em;transform:translateY(-50%) rotate(45deg)}
+#yearTitle{font:400 3.17cqw/1.34 var(--hand);margin:1cqw 0 .4cqw;color:#fff5da;white-space:nowrap;letter-spacing:.039em}
+#clockForm label{font-size:1.265cqw;color:#fff6e2;letter-spacing:.11em}
+#clockForm input{box-sizing:border-box;font:500 1.334cqw/1.5 var(--palace);padding:.46em .35em;border:0;border-bottom:1px solid #e8ce98ba;color:#fff5dc;display:block;text-align:center;width:79%;text-overflow:ellipsis;background:linear-gradient(0deg,#020b253e,transparent);margin:1.4cqw auto 0;border-radius:0;text-shadow:0 .07em .33em #04243a}
+#clockForm input:focus{outline:none;border-color:#fff1b7;background:linear-gradient(0deg,#193c568c,transparent)}
+#clockForm input::placeholder{color:#dfeafaeb;font-size:1.125cqw;letter-spacing:.08em}
+#clockForm button,#countLines button{backdrop-filter:none;text-shadow:0 .08em .23em #35161b;font:600 1.265cqw/1.52 var(--palace);box-shadow:none;background:none;letter-spacing:.158em}
+#clockForm button{position:relative;padding:.64em 2.08em .65em 2.227em;color:#fff1c8;background:linear-gradient(164deg,#a32935,#671423 82%);box-shadow:inset 0 0 .7em #ffc17b17,0 .25em .6em #08141c7d;border:1px solid #efc377;border-radius:.2em;margin-top:1.95cqw}
+#clockForm button:before{position:absolute;inset:.19em;content:'';border:1px solid #ffdc976b;border-radius:.103em}
+#clockForm button:hover{background:linear-gradient(164deg,#b5373e,#84172e 80%);box-shadow:0 0 1em #ffe4a436}
+#countLines{position:absolute;top:100%;width:100%;height:26.8cqw;display:flex;align-items:center;flex-direction:column}
+#secondsLeft{display:grid;place-items:center;flex-shrink:0;height:12cqw;font:400 9.11cqw/1 Georgia,serif;color:#ffebb0;text-shadow:0 .011em .026em #22131d92,0 0 .2em #ffdd7d51;letter-spacing:.01em}
+#secondsLeft.reveal{animation:mark-second .62s cubic-bezier(.22,.74,.27,1) both}
+@keyframes mark-second{from{opacity:.52;transform:scale(1.09)}to{opacity:1;transform:scale(1)}}
+#countWish{box-sizing:border-box;margin:0 auto;width:93%;min-height:3em;font:500 1.65cqw/1.5 var(--palace);letter-spacing:.064em;overflow-wrap:anywhere;text-wrap:balance;color:#fff5dc}
+#countLines button{color:#ffeac4;padding:.53em .75em;font-size:1.11cqw;border:0;border-bottom:1px solid #ffe6aa98;background:#12243cc7;border-radius:.2em;margin-top:.78cqw}
+#carillon.strike #secondsLeft{font:400 5.1cqw/1.3 var(--hand);letter-spacing:.076em}
+#carillon.strike #skipClock{visibility:hidden}
+@container(max-width:820px){
+  .clock-type{left:53.4%;width:39.7%;top:17.32%}
+  #yearTitle{font-size:3.62cqw;letter-spacing:0;margin:1.29cqw 0 .63cqw}
+  .year-rule{font-size:1.62cqw;letter-spacing:.13em;gap:.91em}
+  #clockForm label{font-size:1.78cqw;letter-spacing:.073em}
+  #clockForm input,#clockForm input::placeholder{font-size:1.89cqw;width:92%}
+  #clockForm button,#countLines button{font-size:1.83cqw;padding:.53em 1.68em}
+  #clockForm button{margin-top:1.32cqw}
+  #countWish{font-size:1.98cqw;min-height:3.1em}
+  #countLines button{margin-top:1.38cqw}
+}
+@container(max-width:510px){
+  .clock-type{top:16.48%}
+  #yearTitle{font-size:3.84cqw;margin:1cqw 0 .12cqw}
+  .year-rule{font-size:1.88cqw}
+  #clockForm label{font-size:2.16cqw;letter-spacing:0}
+  #clockForm input,#clockForm input::placeholder{font-size:2.38cqw}
+  #clockForm button,#countLines button{font-size:2.27cqw}
+  #countWish{font-size:2.34cqw;line-height:1.4;min-height:3.15em}
+  #secondsLeft{font-size:10.47cqw}
+}
+@media(prefers-reduced-motion:reduce){
+  #carillon,#secondsLeft.reveal{animation:none}
+}
+
+/* The full split-flap shot takes over only on a presented video frame.
+   The original dial underneath stays available for motion-reduced devices. */
+#clockFilm{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:2;opacity:0;pointer-events:none}
+#carillon.projecting #clockFilm{opacity:1;animation:open-clock .21s ease both}
+#carillon.projecting .clock-type,#carillon.projecting #countLines{inset:0;width:100%;height:100%;pointer-events:none}
+#carillon.projecting .year-rule{display:none}
+#carillon.projecting #secondsLeft{clip-path:inset(50%);width:1px;height:1px;overflow:hidden;position:absolute;white-space:nowrap;animation:none}
+#carillon.projecting #countWish{position:absolute;bottom:0;left:0;min-height:0;margin:0;padding:2.26cqw 14% .58cqw;width:100%;font-size:1.35cqw;color:#fff4d8;font-weight:600;letter-spacing:.11em;background:linear-gradient(180deg,transparent 0%,#180d13bc 59%,#1d0e17d6 100%);text-shadow:0 2px .27em #180707,0 0 .4em #160908}
+#carillon.projecting #skipClock,#carillon.projecting #leaveClock{pointer-events:auto;position:absolute;bottom:.6cqw;top:auto;margin:0;font:500 clamp(9px,1cqw,21px)/1.34 var(--palace);padding:.45em .82em;letter-spacing:.08em;background:#1f1314c4;border:1px solid #e6ca8e6e;border-radius:.2em;color:#ffe9be}
+#carillon.projecting #skipClock{right:1.41cqw}
+#carillon.projecting #leaveClock{left:1.41cqw;right:auto}
+#carillon.projecting :is(#skipClock,#leaveClock):hover{background:#721e28ed}
+@container(max-width:820px){
+  #carillon.projecting #countWish{padding:1.87cqw 21% .91cqw;font-size:1.81cqw;line-height:1.39}
+}
+@container(max-width:510px){
+  #carillon.projecting #countWish{padding:2.5cqw 20% .84cqw 15%;font-size:2.21cqw;line-height:1.24;letter-spacing:.04em}
+  #carillon.projecting #skipClock,#carillon.projecting #leaveClock{padding:.51em .46em;font-size:2.31cqw}
+}
+

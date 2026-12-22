@@ -1,0 +1,1 @@
+window.ALBUM_LAYOUT={"order":[1,2,5,6,7,8,3,4],"captions":[["雪停以前","在窗台给你留一盏灯。","THE FIRST SNOW"],["姜饼香","它一听见纸袋响，就跑来了。","A SWEET ENCOUNTER"],["橘子色的梦","炉火还没熄，猫先睡了。","FIRESIDE"],["圣诞树下","最后一颗星，我们一起挂。","CHRISTMAS EVE"],["初雪见面","它的围巾，明天还给你。","A WINTER FRIEND"],["留一杯给你","你的那一杯，多加了棉花糖。","TWO CUPS"],["一起看过的光","那一晚，湖里也有一片天。","NORTHERN LIGHTS"],["零点的约定","下次看烟花，记得许愿。","AFTER MIDNIGHT"]]};

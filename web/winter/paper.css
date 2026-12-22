@@ -1,0 +1,103 @@
+/* Local, subset edition of Noto Serif SC. License in art/OFL.txt. */
+@font-face{font-family:"Pawlight Serif";font-weight:200 900;font-display:swap;src:url(art/estate.woff2) format('woff2')}
+:root{--letter-ink:#38251d;--red-ink:#8f2330;--moss:#224e45;--hand:"STXingkai","华文行楷","STKaiti","KaiTi","Pawlight Serif",serif}
+#frame #letter{display:block;position:absolute;inset:0;padding:0;isolation:isolate;background:radial-gradient(ellipse at 42% 45%,#6e391c7d,#100e15c9 69%,#080d18e8);font:500 1cqw/1.5 var(--palace)}
+#frame .paper-shell{position:absolute;left:4.15%;right:4.15%;width:auto;top:3.1%;bottom:9.55%;height:auto;padding:.87cqw 1cqw 1.17cqw;overflow:visible;border-radius:.56cqw;background:repeating-linear-gradient(120deg,#0f262815 0 1px,#fff7ca0a 1px 2px),radial-gradient(ellipse at 55% 0%,#285449,#152c2d 82%);border:1px solid #efcc84de;box-shadow:0 12px 12px #160c0a66,0 16px 76px #140508b5,inset 0 1px .2em #ffefbca1,inset 0 0 .45em .1em #131816}
+#frame .paper-shell:before{border-radius:.45cqw;inset:.26cqw;border:1px solid #d5ab6596}
+#frame .paper{display:block;padding:.76cqw;overflow:hidden;border:0;border-radius:.29cqw;background:#f8eed5;color:var(--letter-ink);box-shadow:0 .12em #cab088,0 .22em #fff5d5,0 .29em #a68058,0 .39em #ecd6ad,0 .55em .56em #160b0ac2}
+#frame #letterPaper:before{position:absolute;inset:0;content:'';background:linear-gradient(90deg,#f6dfb4aa 0%,transparent 1.1%,#fffdfa5e 8%,transparent 18%,#fcf7e61a 42%,#c49d6144 48.4%,#99724b4d 49.6%,#6d512e6b 50%,#fffaf1a3 50.88%,#fdf7e966 58%,transparent 60% 96%,#cda5703f),url(art/grain.svg) 0 0 / 11cqw 11cqw,linear-gradient(169deg,#fff8eb,#f8ebd3);opacity:.85}
+#frame #letterbody{position:relative;display:grid;grid-template-columns:repeat(2,1fr);height:100%;padding:0;gap:0;overflow:hidden;isolation:isolate;border:1px solid #be904bba;outline:1px solid #b9864459;outline-offset:.26cqw;background:none}
+#frame .card-ribbon{width:.96cqw;height:6.3cqw;top:-.32cqw;box-shadow:0 2px 6px #542e1266;background:linear-gradient(90deg,#5b0d1d,#a22630 18%,#901d2e 59%,#671121);border-left:1px solid #d6aa59;border-right:1px solid #daa458}
+#letter .page-sprig{width:12.68cqw;height:auto;position:absolute;top:-.28cqw;z-index:2;pointer-events:none}
+#letter .north-west{left:-.23cqw}#letter .north-east{right:-.23cqw;transform:scaleX(-1)}
+#letter .postal-view{position:absolute;left:0;bottom:-.06cqw;width:100%;height:auto;z-index:0;pointer-events:none;mix-blend-mode:multiply}
+#frame .paper-col{display:block;overflow:visible;position:relative;z-index:1;padding:1.55cqw 3.17cqw 0}
+#frame .paper-right{padding-top:5.2cqw}
+.folio-head,.page-reader h2{text-align:center}
+.folio-deck{font:.69cqw/1.4 var(--eng);letter-spacing:.32em;padding-left:.32em;color:#966327;display:flex;align-items:center;justify-content:center;gap:1em}
+.folio-deck i{width:3.85em;height:1px;display:block;background:linear-gradient(90deg,transparent,#aa7338)}
+.folio-deck i:last-child{transform:rotate(180deg)}
+#frame #letter .folio-head h2,#frame .page-reader h2{color:var(--red-ink);font:400 2.54cqw/1.32 var(--hand);letter-spacing:.16em;margin:.21em 0 .06em;text-shadow:none;padding-left:.16em}
+.folio-year{font:.83cqw var(--eng);letter-spacing:.21em;color:#a5753f;margin:.1em 0 1.13em}
+#frame .letter-col-body{display:flex;flex-direction:column;gap:.45cqw}
+#frame #letterbody p,#frame .page-reader p{font:500 1.052cqw/1.69 var(--palace);color:var(--letter-ink);margin:0;text-align:justify;letter-spacing:.026em;text-indent:2em;user-select:text;line-break:strict;word-break:normal}
+#frame #letterbody .lead-line{color:var(--moss);font-weight:650}
+#frame #letterbody .strong,#frame .page-reader .strong{background:transparent;box-shadow:none;border:0;padding:0;margin:0;color:var(--red-ink);font-weight:740;line-height:1.68;text-indent:2em}
+#frame #letterbody .sign-line,#frame .page-reader .sign-line{font:400 1.43cqw/1.42 var(--hand);color:var(--red-ink);letter-spacing:.11em;text-indent:0;text-align:right}
+#frame #letterbody .sign-line:first-of-type{margin-top:.21em}
+#frame #letterbody .sign-line+.sign-line{margin-top:-.33cqw}
+.letter-signature{display:flex;align-items:center;justify-content:flex-end;gap:1.03cqw;margin-top:.35cqw;margin-right:-.2cqw;text-align:right;font:500 .85cqw/1.4 var(--palace);letter-spacing:.18em;color:#876139}
+.letter-signature small{font:.69cqw var(--eng);letter-spacing:.16em}
+.stamp-red{width:4.89cqw;transform:rotate(-14deg);filter:drop-shadow(.06cqw .15cqw .12cqw #4e29185e)}
+#frame .mail-buttons{position:absolute;bottom:2.01%;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:.7em}
+#frame #letter .mail-buttons>*{position:static;text-decoration:none;padding:.55em 1.48em;font:500 1.02cqw/1.44 var(--palace);border:1px solid #ffdc9799;border-radius:4px;background:#13212ff2;color:var(--foam);box-shadow:0 4px 22px #08070829;cursor:pointer;letter-spacing:.09em;backdrop-filter:none}
+#frame #letter .mail-buttons .btn-primary,#frame #letter .mail-buttons>*:hover{background:linear-gradient(140deg,#9e2c3c,#74182a);color:#fff3ce;border-color:#ffe8b1}
+#frame #letter #letterBack{display:none}
+#frame #letter.magnified .paper-shell,#readingPane[hidden]{display:none}
+#frame #letter.magnified #letterBack{display:block}
+#frame #letter.magnified #letterclose{display:none}
+#readingPane{position:absolute;top:3.1%;bottom:10%;width:68%;left:16%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#b78e58 #ebd8b8;border:.54cqw solid #1b3934;outline:1px solid #d6ae6e;box-shadow:0 12px 48px #02071188;background:linear-gradient(#fff9e9eb,#fcf1d8dd),url(art/grain.svg) center}
+#frame #letter .page-reader{margin:1cqw;border:1px solid #c78d4d75;padding:2.5cqw 4.8cqw 0;user-select:text}
+#frame #letter .page-reader h2{font-size:3.21cqw;margin-bottom:.6em}
+#frame .page-reader p{font-size:max(17px,1.51cqw);line-height:1.84;margin-bottom:.87em}
+#frame .page-reader .strong{margin-bottom:.79em}
+#frame .page-reader .sign-line{font-size:max(21px,2.1cqw);margin:0}
+#frame .page-reader .read-art{display:block;width:calc(100% + 9.6cqw);margin:.42em -4.8cqw 0;mix-blend-mode:multiply}
+@media (max-width:980px){
+  #readingPane{left:4%;width:92%;bottom:12%}
+  #frame #letter .mail-buttons>*{font-size:1.64cqw;padding:.42em 1em}
+  #frame #letter .page-reader h2{font-size:4cqw}
+  #frame #letter .folio-deck{font-size:1.29cqw}
+}
+@media (max-width:520px){
+  #frame #letter .mail-buttons>*{font-size:2.25cqw;padding:.45em 1em}
+  #frame #letter .page-reader h2{font-size:5.1cqw}
+  #frame #letter .page-reader p{font-size:15px}
+  #readingPane{bottom:14.8%}
+}
+#frame #letter .paper-right #letterRight p:first-child{margin-right:1.75cqw}
+#letter #letterLeft{gap:.363cqw}
+#frame #letterbody .strong,#frame .page-reader .strong{text-align:center;text-indent:0;text-wrap:balance;letter-spacing:.065em}
+#frame .strong span{display:block}
+#frame #letterbody .strong{position:relative}
+#frame #letterbody .strong:before,#frame #letterbody .strong:after{content:"";position:absolute;top:50%;width:4.85cqw;height:1px;background:linear-gradient(90deg,transparent,#ae783e)}
+#frame #letterbody .strong:before{left:1.9cqw}#frame #letterbody .strong:after{right:1.9cqw;transform:rotate(180deg)}
+#frame #letterbody .stamp-red{width:4.25cqw}
+#frame #letterbody .letter-signature{margin-top:.12cqw}
+@media (max-width:980px){#frame #letter .folio-head .folio-deck{font-size:.69cqw}}
+/* Local composition desk */
+#desk[hidden],.stock-wait[hidden]{display:none}
+#desk{position:absolute;inset:0;z-index:60;overflow:hidden;font:500 1.075cqw/1.53 var(--palace);background:radial-gradient(ellipse at 42% 31%,#1d4d56cf,transparent 65%),linear-gradient(180deg,#0b2233f9,#071727fd),url(art/station.webp) center / cover;color:#faecd0}
+#desk:before{content:'';position:absolute;inset:1.55cqw;border:1px solid #e8c5856e;outline:1px solid #c8975547;outline-offset:-.31cqw;pointer-events:none}
+.desk-header{position:absolute;left:4.7%;right:4.7%;top:5.7%;display:flex;align-items:center;justify-content:space-between}
+.desk-header small{font:.72em/1.3 var(--eng);letter-spacing:.31em;color:var(--brass)}
+.desk-header h2{margin:.06em 0;letter-spacing:.22em;font:500 2em/1.3 var(--palace);color:var(--foam)}
+#desk .tour-key{font:inherit;gap:.7em}
+#desk .tour-key .etch{width:1.36em;height:1.36em}
+#desk .post-proof{position:absolute;left:4.7%;top:18.4%;width:63.6%;aspect-ratio:16/9;box-shadow:0 12px 49px #0408129e;border-radius:.28em;overflow:hidden}
+#cardPreview{display:block;width:100%;height:auto}
+.stock-wait{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#122844fa,#0a1a2afa);color:var(--brass);font-size:1.11em;letter-spacing:.18em}
+.desk-fields{position:absolute;top:17.2%;right:4.7%;width:23.1%;bottom:9.5%;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch}
+.desk-fields label{color:var(--brass);letter-spacing:.09em}
+.desk-fields :is(input,textarea){display:block;width:100%;outline:0;font:500 1.068em/1.64 var(--palace);border:0;border-bottom:1px solid #e1c3857a;border-radius:0;color:var(--foam);padding:.56em .7em;background:#07152880;resize:none;margin-top:.4em;caret-color:#ffebc4;user-select:text;overscroll-behavior:contain}
+.desk-fields :is(input,textarea)::placeholder{color:#e4dbcba3}
+.desk-fields textarea{height:6.34em;scrollbar-color:#debd86 #101d31}
+#frame #desk .scribble{display:flex;align-items:center;align-self:flex-end;background:none;border:0;box-shadow:none;font:.9em var(--palace);color:#e0c68f;letter-spacing:.045em;gap:.4em;backdrop-filter:none;padding:.27em 0;margin-top:-1.01em}
+#frame #desk .scribble .etch{width:1.18em;height:1.18em}
+#frame #desk #postDownload{margin-top:1.21em;font-weight:600;letter-spacing:.1em}
+.desk-note{text-align:center;color:#e8e4d8c9;font-size:.81em;letter-spacing:.055em}
+#postViews{position:absolute;top:85.7%;left:4.7%;width:63.6%;display:flex;justify-content:space-between;align-items:center;gap:.58em}
+#postViews button{font:inherit;flex:1;padding:.47em .18em;background:none;backdrop-filter:none;border:0;border-bottom:1px solid #e1c38347;border-radius:0;box-shadow:none;color:#f6e8cccb;letter-spacing:.08em}
+#postViews button:hover,#postViews button[aria-pressed=true]{color:#ffebba;border-color:#ffc16d;background:#cda05e1f}
+@media (max-width:900px){
+  #desk{font-size:1.38cqw}
+  .desk-header{top:4.85%}
+  .desk-header h2{font-size:1.42em}
+  #desk .post-proof{left:3.74%;width:61%;top:19%}
+  #postViews{left:3.74%;width:61%;top:83%}
+  .desk-fields{width:27.5%;right:4%;top:16.5%;bottom:6.45%}
+  #frame #desk .scribble{margin:0}
+  .desk-fields :is(input,textarea){padding:.23em .38em;margin-top:.22em}
+  .desk-fields textarea{height:5.6em}
+  #frame #desk #postDownload{margin-top:.1em;padding:.57em 0}
+}

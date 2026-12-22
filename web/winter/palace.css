@@ -1,0 +1,33 @@
+/* A late-night visit to the formal garden. */
+#frame #route-palace{position:absolute;top:4.15%;left:2.9%;pointer-events:auto;background:linear-gradient(122deg,#513746ef,#562937ed);color:#fff2ce;border-color:#eeca7aab;box-shadow:0 0 1.25em #eabe5420,inset 0 0 0 .16em #d9b6700b}
+#frame #route-palace:hover{background:#80313f}
+#roomPortal .palace-lamp{font-size:.94em}
+#roomPortal .palace-lamp[hidden],#roomPortal .palace-curtain[hidden]{display:none}
+#roomPortal .palace-lamp:after{width:1.75em;height:1.75em;background:radial-gradient(circle,#fff6c937,transparent);border-color:#ffedae9e;box-shadow:0 0 1em #ffe6ae80}
+#roomPortal .palace-lamp .etch{width:1.88em;height:1.88em;stroke-width:.7;fill:#fff6cb;color:#fff4b7;filter:drop-shadow(0 0 .26em #ffb638) drop-shadow(0 0 .48em #ffc873)}
+#roomPortal .palace-lamp span{opacity:0;pointer-events:none;transition:opacity .25s ease}
+#roomPortal .palace-lamp:is(:hover,:focus-visible) span{opacity:1}
+#roomPortal .palace-lamp:focus-visible:after{border-color:white}
+#roomPortal.at-palace .tour-tools,#roomPortal.at-palace .tour-title,#roomPortal.at-palace .tour-tray,#roomPortal.at-palace .tour-shade{transition:opacity .35s ease}
+#roomPortal.palace-theatre :is(.tour-title,.tour-tools,.tour-tray,.tour-shade){opacity:0;pointer-events:none}
+#frame #palaceCurtain{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;border-radius:0;background:transparent;overflow:hidden;padding:0;box-shadow:none;outline-offset:-3px;transform:none;touch-action:manipulation;cursor:pointer}
+#frame #palaceCurtain[hidden]{display:none}
+#frame #palaceCurtain svg{display:none}
+#frame #palaceCurtain span{position:absolute;right:3.3%;bottom:4%;display:block;padding:.36em 1.17em;background:#081729b6;color:#ffefcc;border:1px solid #f4cf90ad;border-radius:3px;opacity:.38;letter-spacing:.14em}
+#frame #palaceCurtain:focus-visible span{opacity:1}
+@container(max-width:1120px){
+  #frame .at-palace .tour-actions .tour-key{padding:.49em .69em}
+  #roomPortal.at-palace .tour-message{gap:.65em}
+}
+@container(max-width:850px){
+  #frame #route-palace{top:4.7%;left:3.3%;font-size:1.28cqw}
+  #roomPortal .palace-lamp{font-size:1.18em}
+}
+@container(max-width:670px){
+  #roomPortal.at-palace .tour-actions .tour-key{padding:.46em .51em}
+  #roomPortal.at-palace .tour-tray{padding-left:.81em}
+  #frame #route-palace,#roomPortal.is-map .tour-tools{font-size:1.53cqw}
+  #roomPortal .palace-lamp span{display:none}
+  #roomPortal.at-palace .tour-message{font-size:.946em}
+}
+@media (prefers-reduced-motion:reduce){#roomPortal .palace-lamp:before{animation:none}}

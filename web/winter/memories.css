@@ -1,0 +1,87 @@
+/* Right of the tree and its outermost picture, down to 16:9 phone sizes. */
+#frame #upload {
+  display:none;position:absolute;z-index:24;right:2.6%;top:10.4%;width:29%;max-height:85.7%;overflow:auto;
+  color:#fff1cf;font:500 1.01cqw/1.53 var(--palace);padding:1.55em 1.64em 1.32em;border:1px solid #eac57c;
+  box-shadow:inset 0 0 0 .26em #092433,inset 0 0 0 calc(.26em + 1px) #ebcd843c,0 1.2em 3.2em #1208166b;
+  background:radial-gradient(ellipse at 92% -6%,#6e594833,transparent 58%),linear-gradient(150deg,#12383e,#0b2531 56%,#091d2b);
+  border-radius:.38em;backdrop-filter:none;scrollbar-color:#b19562 #152330;scrollbar-width:thin;
+}
+#frame #upload.on{display:flex;flex-direction:column;gap:.93em}
+#frame #upload *{box-sizing:border-box}
+#frame #upload [hidden]{display:none}
+#frame #upload button{display:inline-flex;align-items:center;justify-content:center;gap:.52em;font:inherit;letter-spacing:.07em;color:#ffefcf;border:1px solid #ecc8887d;border-radius:.2em;background:none;padding:.46em .92em;box-shadow:none;backdrop-filter:none;transform:none;line-height:1.5}
+#frame #upload button:not(:disabled):hover{color:white;border-color:#f7d99c;background:#febc5c13}
+#frame #upload button:disabled{opacity:.42;cursor:default}
+#frame #upload button svg{height:1.21em;width:1.21em}
+#frame #upload :is(.memory-head,.memory-folio,.memory-actions,.memory-lines>div,.memory-foot){display:flex;align-items:center;justify-content:space-between}
+#frame #upload .memory-head{margin-bottom:.22em}
+#frame #upload .memory-head small{font:.83em/1.3 var(--eng);letter-spacing:.28em;color:#e4c280}
+#frame #upload h2{margin:.19em 0 0;font:500 1.4em/1.25 var(--palace);letter-spacing:.095em}
+#frame #upload #uploadClose{padding:.49em;border-color:#fbe2a355;border-radius:50%}
+#frame #upload .memory-folio{gap:1em;border-bottom:1px solid #d5b67259;font-size:.92em}
+#frame #upload .memory-folio button{border:0;padding:0 0 .44em;letter-spacing:.083em;opacity:.73;border-bottom:2px solid transparent;border-radius:0}
+#frame #upload .memory-folio button[aria-pressed=true]{color:#ffdc91;opacity:1;border-color:#ffdb93}
+#frame #upload #memoryCount{margin-left:auto;font-size:.94em;letter-spacing:.08em;color:#dbc299;padding-bottom:.48em}
+#frame #upload #uploadList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75em}
+#frame #upload .memory-frame{position:relative;min-width:0}
+#frame #upload .memory-frame button{position:relative;display:grid;place-items:center;aspect-ratio:1.15;width:100%;border:1px solid #eac17d66;padding:.23em;border-radius:.13em;background:#1a2934;overflow:hidden}
+#frame #upload .memory-frame button[aria-pressed=true]{border-color:#ffeebb;box-shadow:0 0 0 .13em #eac17d77;background:#f9e3bc45}
+#frame #upload .memory-frame img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center;background:#18242e}
+#frame #upload .memory-frame button span{position:absolute;bottom:.22em;left:.22em;font:.78em/1.39 var(--eng);color:#fff2cf;background:#0a1a2ed9;border:1px solid #ffdc9454;padding:0 .28em;min-width:1.66em;text-align:center;border-radius:1px}
+#frame #upload .memory-frame.has-memory button span{background:#9e303c}
+#frame #upload .memory-actions{gap:.7em}
+#frame #upload .memory-actions button{flex:1;font-size:.945em}
+#frame #upload .memory-lines{display:grid;gap:.38em;margin-top:.17em}
+#frame #upload .memory-lines label{font-size:.91em;letter-spacing:.075em;color:#fce3b0}
+#frame #upload :is(#memoryUndo,#resetPhotos){font-size:.87em;border-width:0;padding:0;box-shadow:none;color:#ebd4af;letter-spacing:.055em}
+#frame #upload :is(input[type=text],textarea){min-width:0;width:100%;font:inherit;font-size:.97em;color:#fff4db;line-height:1.6;border:1px solid #bca57747;border-radius:.21em;resize:none;padding:.36em .74em;outline:none;background:#0719298c}
+#frame #upload :is(input,textarea)::placeholder{color:#d7c6a9a8}
+#frame #upload :is(input,textarea):focus{border-color:#f7d590}
+#frame #upload .memory-status{font-size:.828em;color:#dae4d5ba;line-height:1.5}
+#frame #upload .memory-foot{border-top:1px solid #d5b67255;padding-top:.87em}
+#frame #upload #saveTree{font-size:.95em;background:linear-gradient(125deg,#a53242,#7c202e);border-color:#e4c085;padding:.61em 1.24em}
+#frame #upload #saveTree:not(:disabled):hover{background:#b03748}
+@container(max-width:1024px){
+  #frame #upload{width:31%;right:1.9%;font-size:1.14cqw;padding:1.23em 1.4em;top:10%}
+  #frame #upload.on{gap:.72em}
+  #frame #upload #uploadList{gap:.57em}
+  #frame #upload .memory-frame button{aspect-ratio:1.29}
+}
+@container(max-width:740px){
+  #frame #upload{top:9%;width:39%;right:1.5%;max-height:89%;font-size:1.42cqw;padding:1.06em 1.43em}
+  #frame #upload.on{gap:.54em}
+  #frame #upload .memory-head small{display:none}
+  #frame #upload .memory-frame button{aspect-ratio:1.42}
+  #frame #upload .memory-status{font-size:.88em}
+  #frame #upload .memory-foot{padding-top:.52em}
+  #frame #upload .memory-actions button,#frame #upload #saveTree{padding:.39em .58em}
+}
+@container(max-width:490px){
+  #frame #upload{top:3%;width:51%;right:1%;font-size:1.93cqw;padding:1.15em 1.42em;max-height:94%}
+  #frame #upload .memory-frame button{aspect-ratio:1.77}
+  #frame #upload.on{gap:.48em}
+  #frame #upload .memory-frame button span{font-size:.71em}
+  #frame #upload .memory-head{margin:0}
+}
+#frame #viewerTitle.long-note{font-size:2.08cqw;letter-spacing:.045em}
+#frame #picNote{overflow-wrap:anywhere;white-space:pre-line}
+#frame #viewerTitle{overflow-wrap:anywhere}
+#frame #upload input[type=file]{display:none}
+#frame .memory-lines textarea{field-sizing:fixed}
+@container(max-width:550px){
+  #frame #upload.on{top:3.3%;left:3.7%;right:3.7%;width:auto;max-height:93.4%;display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"head head" "mode edit" "slots edit" "add save" "state state";gap:.36em 1.26em;font-size:2.33cqw;padding:1.04em 1.35em .93em}
+  #frame #upload .memory-head{grid-area:head;min-width:0;margin:0}
+  #frame #upload .memory-head h2{margin:0;font-size:1.16em}
+  #frame #upload #uploadClose{padding:.32em}
+  #frame #upload .memory-folio{grid-area:mode;gap:.45em;font-size:.879em;align-self:start}
+  #frame #upload #memoryCount{font-size:.865em}
+  #frame #upload #uploadList{grid-area:slots;gap:.49em;align-self:start}
+  #frame #upload .memory-frame button{aspect-ratio:1.4;padding:.12em}
+  #frame #upload .memory-lines{grid-area:edit;gap:.44em;margin-top:0;align-content:start}
+  #frame #upload .memory-actions{grid-area:add;gap:.41em}
+  #frame #upload .memory-actions button,#frame #upload #saveTree{font-size:.91em;padding:.39em .22em;gap:.21em}
+  #frame #upload #saveTree{padding-inline:.73em}
+  #frame #upload .memory-foot{grid-area:save;border:0;padding:0}
+  #frame #upload .memory-status{grid-area:state;white-space:normal;line-height:1.45;letter-spacing:0;font-size:.82em;color:#d9cdb5;text-align:center;padding-top:.28em}
+  #frame #upload :is(input[type=text],textarea){font-size:.97em;padding:.32em .52em}
+}

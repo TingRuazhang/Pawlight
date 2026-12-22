@@ -1,0 +1,50 @@
+# =============================================================================
+# Pawlight（圣诞庄园）开源仓库忽略规则
+# 严禁将巨型渲染缓存、成品视频与商用版权音频提交至公开代码仓库
+# =============================================================================
+
+# 1. 大体积渲染缓存、中间帧序列、离线测试包与成品导出目录
+/render/
+/raw/
+/dist/
+/tests/
+/winter/
+/.tmp_cinematic_sequence/
+*.working.mp4
+
+# 2. 商用版权音频文件（请用户自行准备合法授权音频，绝不提交至开源仓库）
+audio/*.m4a
+audio/*.mp3
+audio/*.wav
+audio/*.flac
+audio/*.ogg
+audio/*.aac
+
+# 3. 网页端预渲染媒体视频与临时打包文件
+web/winter/*.mp4
+web/winter/*.webm
+web/PG.rar
+web/_bear_check.html
+assets/cinematic_60fps.mp4
+
+# 4. 根目录开发调试截图与内部交接草稿
+/yard*.png
+/kitchen*.png
+/交接需求说明.md
+
+# 5. Python / Node / 系统与编辑器临时文件
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+node_modules/
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

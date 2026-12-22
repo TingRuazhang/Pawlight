@@ -1,0 +1,3898 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>圣诞庄园 · 写给素未谋面的你</title>
+  <style>
+    :root {
+      --gold: #ebc37c;
+      --gold-soft: #f6dcb0;
+      --gold-line: rgba(235, 195, 124, 0.56);
+      --ivory: #fbf3e1;
+      --crimson: #8f222d;
+      --crimson-deep: #4e1522;
+      --night: #081222;
+      --glass: rgba(13, 24, 42, 0.56);
+      --font-display: "STKaiti", "KaiTi", "Kaiti SC", "FangSong", "Noto Serif SC", Georgia, serif;
+      --font-body: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", "Microsoft YaHei", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060b14;
+      color: var(--gold-soft);
+      font-family: var(--font-body);
+      user-select: none;
+    }
+
+    /* 外层居中容器：保持 16:9 电影画幅并适配所有窗口尺寸 */
+    #app {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at 50% 30%, #1d3556 0%, #09111f 58%, #04070d 100%);
+    }
+
+    #frame {
+      position: relative;
+      width: min(100vw, 177.7778vh);
+      height: min(100vh, 56.25vw);
+      overflow: clip;
+      background:
+        radial-gradient(ellipse at 50% 80%, #2e2017 0%, #101c31 48%, #07101f 100%);
+      box-shadow: 0 24px 100px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(235, 195, 124, 0.14);
+    }
+
+    /* 16:9 主画布：双缓冲连续运镜与静态大厅渲染层 */
+    #stageWrap {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0b1c36 0%, #152845 55%, #1d1a1c 100%);
+    }
+
+    #stage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      transform-origin: 50% 56%;
+      transition: filter 0.7s ease;
+    }
+
+    /* 连续运镜优先走浏览器硬件解码的视频层。Canvas 仅保留为缺少视频资源时的回退。 */
+    #cinematicVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      opacity: 0;
+      object-fit: cover;
+      background: #07101f;
+      pointer-events: none;
+      transform: translateZ(0);
+      backface-visibility: hidden;
+    }
+
+    #frame.cinematic-video-mode #cinematicVideo {
+      opacity: 1;
+    }
+
+    /* 封面保持主 Canvas 静态，避免 Chromium GPU 合成大纹理时出现三角撕裂。
+       雪花、暖光和门牌仍然提供动态感，真正的推镜在连续视频层中完成。 */
+    #frame.cover-mode #stage {
+      animation: none;
+    }
+
+    @keyframes coverBreath {
+      0% { transform: scale(1.00) translate3d(0, 0, 0); }
+      100% { transform: scale(1.045) translate3d(0, -0.6%, 0); }
+    }
+
+    /* 封面窗灯与门口暖光呼吸辉光层 */
+    #coverGlow {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1s ease;
+      background:
+        radial-gradient(ellipse 30% 24% at 50% 63%, rgba(255, 194, 102, 0.24) 0%, transparent 72%),
+        radial-gradient(ellipse 68% 36% at 50% 48%, rgba(255, 206, 128, 0.10) 0%, transparent 75%);
+      mix-blend-mode: screen;
+      animation: warmPulse 5.2s ease-in-out infinite ease-in-out;
+    }
+
+    #frame.cover-mode #coverGlow {
+      opacity: 1;
+    }
+
+    @keyframes warmPulse {
+      0%, 100% { opacity: 0.58; }
+      50% { opacity: 1.0; }
+    }
+
+    /* 壁炉火焰实时动态贴片（仅在大厅停稳态显示，柔和羽化贴合壁炉膛） */
+    #hearthCanvas, #hearthMovie {
+      position: absolute;
+      left: 15.625%;
+      top: 50%;
+      width: 15.625%;
+      height: 27.7778%;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      /* 火焰只留在壁炉膛内，左侧小熊区域不再被泛光覆盖 */
+      -webkit-mask-image: radial-gradient(ellipse 61% 64% at 56% 61%, #000 46%, transparent 82%);
+      mask-image: radial-gradient(ellipse 61% 64% at 56% 61%, #000 46%, transparent 82%);
+      clip-path: polygon(15% 50%,22% 36%,75% 36%,83% 47%,83% 87%,14% 88%);
+      mix-blend-mode: normal;
+    }
+
+    #frame.hall-mode #hearthCanvas.ready, #frame.hall-mode #hearthMovie.ready {
+      opacity: 0.76;
+    }
+
+    /* 大厅 1920×1080 逻辑坐标覆盖层（承载 3D 透视自定义照片与礼盒/相框交互热点） */
+    #overlayLayer {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+
+    #frame.hall-mode #overlayLayer {
+      opacity: 1;
+    }
+
+    /* 掀开后的照片沿着同一组吊点落到大厅的静态位置。 */
+    #frame.cinematic-mode #overlayLayer.following {
+      opacity: 1;
+      transition: none;
+    }
+    #overlayLayer.following .custom-photo-slot.active {will-change: transform}
+    #overlayLayer.following .custom-photo-slot.show-back {visibility:hidden}
+    #frame.cover-mode #overlayLayer {transition:none}
+
+    /* 自定义上传照片的精确 3D 透视贴合画框 */
+    .custom-photo-slot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-origin: 0 0;
+      overflow: hidden;
+      pointer-events: none;
+      display: none;
+      box-shadow: inset 0 0 12px rgba(255, 224, 166, 0.35);
+    }
+
+    .custom-photo-slot.active {
+      display: block;
+    }
+
+    .custom-photo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: brightness(0.95) saturate(1.04) sepia(0.06);
+    }
+
+    /* 玻璃微反光 */
+    .custom-photo-slot::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(128deg, rgba(255, 245, 220, 0.22) 0%, transparent 44%, rgba(255, 210, 140, 0.1) 100%);
+      pointer-events: none;
+    }
+
+    /* 圣诞树八个相框的可点击查看热点（仅在大厅停稳态启用点击） */
+    .frame-hotspot {
+      position: absolute;
+      pointer-events: none;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    #frame.hall-mode:not(.modal-open):not(.letter-open):not(.wish-open) .frame-hotspot,
+    #frame.hall-mode:not(.modal-open):not(.letter-open):not(.wish-open) .box-hotspot,
+    #frame.hall-mode:not(.modal-open):not(.letter-open):not(.wish-open) .stairs-hotspot {
+      pointer-events: auto;
+    }
+
+    .frame-hotspot:hover {
+      border-color: rgba(255, 226, 158, 0.85);
+      background: rgba(255, 226, 158, 0.08);
+      box-shadow: 0 0 22px rgba(255, 212, 130, 0.45);
+    }
+
+    /* 树下五节火车礼盒的可点击热点 */
+    .box-hotspot {
+      position: absolute;
+      pointer-events: none;
+      cursor: pointer;
+      border-radius: 12px;
+      transform: translate(-50%, -50%);
+      transition: box-shadow 0.28s ease, background 0.28s ease;
+    }
+
+    .box-hotspot:hover {
+      background: radial-gradient(circle, rgba(255, 220, 142, 0.20) 0%, transparent 72%);
+      box-shadow: 0 0 28px rgba(255, 206, 118, 0.36);
+    }
+
+    .box-hotspot .box-tag {
+      position: absolute;
+      left: 50%;
+      top: -22%;
+      transform: translate(-50%, 4px);
+      white-space: nowrap;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: clamp(10px, 0.78vw, 14px);
+      letter-spacing: 0.08em;
+      color: #fff1cc;
+      background: rgba(22, 15, 24, 0.84);
+      border: 1px solid rgba(235, 195, 124, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .box-hotspot:hover .box-tag {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* 大厅右侧真实楼梯入口。它覆盖在楼梯扶手上，进入二楼回忆画廊。 */
+    .stairs-hotspot {
+      position: absolute;
+      left: 76.2%;
+      top: 20.5%;
+      width: 21.8%;
+      height: 72.5%;
+      border: 1px solid transparent;
+      border-radius: 18px;
+      background: transparent;
+      color: #fff0bf;
+      cursor: pointer;
+      transition: border-color .25s ease, background .25s ease, box-shadow .25s ease;
+    }
+    .stairs-hotspot .stairs-tag {
+      position: absolute;
+      left: 50%;
+      top: 44%;
+      transform: translate(-50%, 8px);
+      white-space: nowrap;
+      padding: .42em .9em;
+      border-radius: 999px;
+      font-size: clamp(11px, .9vw, 17px);
+      letter-spacing: .08em;
+      background: rgba(15, 24, 38, .82);
+      border: 1px solid rgba(245, 208, 135, .78);
+      box-shadow: 0 5px 18px rgba(0,0,0,.26);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s ease, transform .25s ease;
+    }
+    .stairs-hotspot:hover,
+    .stairs-hotspot:focus-visible {
+      border-color: rgba(255, 226, 158, .82);
+      background: linear-gradient(90deg, transparent 5%, rgba(255, 222, 157, .12), transparent 95%);
+      box-shadow: 0 0 30px rgba(255, 208, 126, .22) inset;
+      outline: none;
+    }
+    .stairs-hotspot:hover .stairs-tag,
+    .stairs-hotspot:focus-visible .stairs-tag {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* 电影柔边暗角（克制通透，不把画面压黑） */
+    #vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(6, 12, 24, 0.26) 0%, transparent 18%, transparent 74%, rgba(6, 8, 14, 0.48) 100%),
+        radial-gradient(ellipse at 50% 48%, transparent 62%, rgba(4, 7, 14, 0.34) 100%);
+    }
+
+    /* 分层柔和飘雪 Canvas */
+    #snow {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* 铜铃摇响瞬间柔和金辉反馈 */
+    #bellFlash {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 34%, rgba(255, 224, 146, 0.36) 0%, transparent 56%);
+      transition: opacity 0.45s ease;
+    }
+
+    #bellFlash.ring {
+      opacity: 1;
+    }
+
+    /* 顶部控制栏 */
+    #top {
+      position: absolute;
+      left: 2.4%;
+      right: 2.4%;
+      top: 2.6%;
+      z-index: 18;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    #top > * {
+      pointer-events: auto;
+    }
+
+    #brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55em;
+      font-size: clamp(11px, 1.02vw, 18px);
+      letter-spacing: 0.22em;
+      color: #f9e4b7;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+      padding: 0.32em 0.8em;
+      border-radius: 999px;
+      background: rgba(8, 16, 30, 0.42);
+      border: 1px solid rgba(235, 195, 124, 0.28);
+      backdrop-filter: blur(8px);
+    }
+
+    #brand .star-dot {
+      color: var(--gold);
+      letter-spacing: 0;
+    }
+
+    #controls {
+      display: flex;
+      align-items: center;
+      gap: clamp(5px, 0.48vw, 10px);
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* 通用高级按钮样式（明确 hover、active、disabled 状态） */
+    button {
+      border: 1px solid var(--gold-line);
+      background: rgba(24, 20, 31, 0.72);
+      color: #ffe9b9;
+      border-radius: 999px;
+      padding: 0.52em 1.25em;
+      font: inherit;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(8px);
+      transition: transform 0.22s ease, background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, opacity 0.22s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: rgba(132, 48, 52, 0.88);
+      border-color: #f8da98;
+      transform: translateY(-1.5px);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52), 0 0 18px rgba(235, 195, 124, 0.28);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0.5px) scale(0.985);
+    }
+
+    button:disabled {
+      opacity: 0.44;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .ctrl-btn {
+      padding: 0.44em 0.88em;
+      font-size: clamp(11px, 0.88vw, 15px);
+      letter-spacing: 0.06em;
+      background: rgba(10, 19, 34, 0.64);
+    }
+
+    .ctrl-btn.active {
+      background: rgba(126, 46, 52, 0.84);
+      border-color: #f7d58e;
+    }
+
+    #wishbtn {
+      display: none;
+      background: linear-gradient(135deg, rgba(146, 52, 62, 0.92), rgba(186, 118, 48, 0.88));
+      border-color: #ffe39e;
+      color: #fff6dc;
+    }
+
+    #frame.wishready #wishbtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3em;
+      animation: goldPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes goldPulse {
+      0%, 100% { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(246, 206, 122, 0.42); }
+      50% { box-shadow: 0 4px 24px rgba(0, 0, 0, 0.52), 0 0 0 8px rgba(246, 206, 122, 0); }
+    }
+
+    /* ================= 封面高级玻璃牌 ================= */
+    #veil {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: clamp(28px, 6.2%, 72px);
+      /* 克制柔光，完整透出欧式圣诞庄园石墙、尖塔、落地窗和金色灯海 */
+      background: linear-gradient(180deg, rgba(6, 15, 30, 0.08) 0%, rgba(7, 15, 28, 0.04) 48%, rgba(8, 12, 20, 0.56) 100%);
+      transition: opacity 0.95s ease, transform 0.95s ease;
+    }
+
+    #veil.off {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.03);
+    }
+
+    .cover-card {
+      position: relative;
+      text-align: center;
+      padding: clamp(20px, 2.5vw, 38px) clamp(28px, 4.6vw, 76px);
+      border-radius: 22px;
+      border: 1px solid rgba(244, 208, 138, 0.62);
+      background: linear-gradient(145deg, rgba(13, 27, 49, 0.58) 0%, rgba(44, 21, 30, 0.54) 100%);
+      box-shadow:
+        0 20px 68px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 240, 204, 0.32),
+        inset 0 0 36px rgba(255, 216, 140, 0.10);
+      backdrop-filter: blur(10px);
+      max-width: 86%;
+    }
+
+    /* 内层细金线框 */
+    .cover-card::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: 16px;
+      border: 1px solid rgba(244, 208, 138, 0.24);
+      pointer-events: none;
+    }
+
+    .cover-ornament {
+      font-size: clamp(10px, 0.85vw, 14px);
+      letter-spacing: 0.72em;
+      color: var(--gold);
+      margin-bottom: 0.45em;
+      padding-left: 0.72em;
+    }
+
+    .cover-card h1 {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3.8vw, 62px);
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      padding-left: 0.22em;
+      margin: 0.04em 0 0.22em;
+      color: #fff0c8;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65), 0 0 28px rgba(255, 205, 118, 0.26);
+    }
+
+    .cover-sub {
+      font-size: clamp(12px, 1.18vw, 20px);
+      letter-spacing: 0.34em;
+      padding-left: 0.34em;
+      color: #f7d9a0;
+      margin: 0 0 0.75em;
+    }
+
+    .cover-rule {
+      width: 58%;
+      height: 1px;
+      margin: 0 auto 0.85em;
+      background: linear-gradient(90deg, transparent, rgba(243, 205, 132, 0.82), transparent);
+    }
+
+    .cover-tease {
+      font-size: clamp(12px, 1.06vw, 18px);
+      letter-spacing: 0.14em;
+      color: rgba(255, 238, 206, 0.92);
+      margin: 0 0 1.2em;
+    }
+
+    #enter {
+      padding: 0.72em 2.1em;
+      font-size: clamp(13px, 1.12vw, 19px);
+      letter-spacing: 0.14em;
+      color: #fff6dc;
+      background: linear-gradient(135deg, rgba(148, 45, 58, 0.94), rgba(88, 26, 38, 0.94));
+      border: 1px solid #f5cf84;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 24px rgba(241, 184, 92, 0.28);
+      animation: breatheDoor 2.8s ease-in-out infinite;
+    }
+
+    #enter:hover {
+      background: linear-gradient(135deg, #ab3644, #6a2130);
+    }
+
+    /* 高级贺卡重制：象牙纸、酒红墨色与黄铜压印，保留庄园作为主视觉 */
+    .cover-card {
+      width: min(568px, 86vw);
+      padding: clamp(30px, 3.4vw, 52px) clamp(30px, 4.4vw, 68px) clamp(28px, 3vw, 44px);
+      border-radius: 5px;
+      border: 1px solid rgba(181, 135, 66, 0.88);
+      background:
+        linear-gradient(112deg, rgba(255, 252, 240, 0.97) 0%, rgba(244, 232, 204, 0.95) 48%, rgba(255, 248, 226, 0.97) 100%),
+        repeating-linear-gradient(0deg, rgba(117, 75, 38, 0.025) 0 1px, transparent 1px 4px);
+      color: #4a2d2b;
+      box-shadow:
+        0 26px 72px rgba(4, 9, 18, 0.52),
+        0 8px 18px rgba(77, 42, 27, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -18px 34px rgba(142, 91, 48, 0.08);
+      backdrop-filter: blur(8px) saturate(1.05);
+    }
+
+    .cover-card::before {
+      inset: 10px;
+      border-radius: 2px;
+      border: 1px solid rgba(166, 119, 57, 0.56);
+      box-shadow:
+        inset 0 0 0 4px rgba(255, 255, 255, 0.18),
+        0 0 0 1px rgba(255, 255, 255, 0.22);
+    }
+
+    .cover-card::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 20px;
+      width: 42px;
+      height: 1px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, transparent, rgba(154, 104, 45, 0.72), transparent);
+      box-shadow: 0 178px 0 rgba(154, 104, 45, 0.22);
+      pointer-events: none;
+    }
+
+    .cover-ornament {
+      position: relative;
+      z-index: 1;
+      margin-bottom: 1.15em;
+      padding-left: 0;
+      font-size: 0;
+      letter-spacing: 0.24em;
+      color: #97703d;
+    }
+
+    .cover-ornament::before {
+      content: "✦  PAWLIGHT  ·  WINTER LETTER  ✦";
+      font-family: var(--font-body);
+      font-size: clamp(9px, 0.72vw, 12px);
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      padding-left: 0.22em;
+    }
+
+    .cover-edition {
+      position: relative;
+      z-index: 1;
+      margin: -0.45em 0 0.62em;
+      color: #b08a55;
+      font-family: var(--font-body);
+      font-size: clamp(8px, 0.6vw, 10px);
+      letter-spacing: 0.32em;
+      padding-left: 0.32em;
+      opacity: 0.9;
+    }
+
+    .cover-card h1 {
+      position: relative;
+      z-index: 1;
+      margin: 0.02em 0 0.22em;
+      color: #642c35;
+      font-size: clamp(34px, 4vw, 62px);
+      font-weight: 500;
+      letter-spacing: 0.28em;
+      padding-left: 0.28em;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.84), 0 3px 12px rgba(104, 64, 34, 0.16);
+    }
+
+    .cover-sub {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 0.92em;
+      color: #90704d;
+      font-size: clamp(12px, 1.05vw, 17px);
+      font-weight: 500;
+      letter-spacing: 0.42em;
+      padding-left: 0.42em;
+    }
+
+    .cover-rule {
+      position: relative;
+      z-index: 1;
+      width: 72%;
+      margin: 0 auto 1.05em;
+      background: linear-gradient(90deg, transparent, rgba(163, 115, 49, 0.78) 28%, rgba(163, 115, 49, 0.78) 72%, transparent);
+    }
+
+    .cover-tease {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 1.18em;
+      color: #5f4b3b;
+      font-size: clamp(12px, 1.02vw, 17px);
+      font-weight: 500;
+      line-height: 1.9;
+      letter-spacing: 0.08em;
+    }
+
+    .cover-collection {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 1vw, 16px);
+      margin: 0 auto 1.22em;
+      padding: 9px 14px;
+      border-top: 1px solid rgba(166, 119, 57, 0.28);
+      border-bottom: 1px solid rgba(166, 119, 57, 0.28);
+      color: #806344;
+      font-size: clamp(9px, 0.72vw, 12px);
+      letter-spacing: 0.15em;
+      white-space: nowrap;
+    }
+
+    .cover-collection i {
+      width: 3px;
+      height: 3px;
+      flex: 0 0 3px;
+      border-radius: 50%;
+      background: #a87b3e;
+      box-shadow: 0 0 0 2px rgba(168, 123, 62, 0.12);
+    }
+
+    .cover-footer {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin: 0 0 1.32em;
+      color: #ae8c63;
+      font-family: var(--font-body);
+      font-size: clamp(8px, 0.62vw, 11px);
+      letter-spacing: 0.23em;
+      padding-left: 0.23em;
+    }
+
+    .cover-footer b {
+      color: #9a6d35;
+      font-weight: 400;
+    }
+
+    #enter {
+      position: relative;
+      z-index: 1;
+      min-width: 246px;
+      padding: 0.78em 2.15em;
+      color: #fff7e6;
+      background: linear-gradient(135deg, #8f3041 0%, #6f2333 100%);
+      border: 1px solid #c99a4e;
+      border-radius: 999px;
+      box-shadow: 0 10px 24px rgba(83, 34, 39, 0.28), inset 0 1px 0 rgba(255, 235, 190, 0.38);
+      animation: coverButtonPulse 3.2s ease-in-out infinite;
+    }
+
+    #enter:hover {
+      background: linear-gradient(135deg, #a63b4d 0%, #772638 100%);
+      box-shadow: 0 12px 28px rgba(83, 34, 39, 0.34), inset 0 1px 0 rgba(255, 235, 190, 0.48);
+    }
+
+    .cover-seal {
+      position: absolute;
+      right: 24px;
+      bottom: 24px;
+      z-index: 2;
+      width: 48px;
+      height: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: rgba(255, 224, 161, 0.92);
+      background:
+        radial-gradient(circle at 34% 28%, rgba(196, 74, 73, 0.96), transparent 38%),
+        radial-gradient(circle, #8e2638 0%, #671b2d 76%);
+      border: 1px solid rgba(201, 154, 78, 0.86);
+      box-shadow: 0 6px 16px rgba(75, 26, 29, 0.25), inset 0 1px 0 rgba(255, 217, 153, 0.38);
+      transform: rotate(-8deg);
+      opacity: 0.92;
+    }
+
+    .cover-seal::before {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border: 1px solid rgba(255, 221, 161, 0.48);
+      border-radius: 50%;
+    }
+
+    .cover-seal span {
+      font-family: Georgia, serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      line-height: 1;
+    }
+
+    .cover-seal small {
+      margin-top: 3px;
+      font-size: 8px;
+      letter-spacing: 0.18em;
+      padding-left: 0.18em;
+    }
+
+    @keyframes coverButtonPulse {
+      0%, 100% { box-shadow: 0 10px 24px rgba(83, 34, 39, 0.28), 0 0 0 0 rgba(201, 154, 78, 0.24), inset 0 1px 0 rgba(255, 235, 190, 0.38); }
+      50% { box-shadow: 0 12px 28px rgba(83, 34, 39, 0.32), 0 0 0 8px rgba(201, 154, 78, 0), inset 0 1px 0 rgba(255, 235, 190, 0.48); }
+    }
+
+    @keyframes breatheDoor {
+      0%, 100% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 0 rgba(245, 203, 122, 0.35); }
+      50% { box-shadow: 0 12px 34px rgba(0, 0, 0, 0.62), 0 0 0 11px rgba(245, 203, 122, 0); }
+    }
+
+    /* 运镜进行中的进度细条与跳过按钮 */
+    #cinematicBar {
+      position: absolute;
+      left: 3%;
+      right: 3%;
+      bottom: 3.4%;
+      z-index: 14;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    #frame.cinematic-mode #cinematicBar {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .cine-caption {
+      font-size: clamp(12px, 1.06vw, 18px);
+      letter-spacing: 0.16em;
+      color: #fff1ce;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+      background: rgba(9, 17, 30, 0.52);
+      padding: 0.45em 1.15em;
+      border-radius: 999px;
+      border: 1px solid rgba(235, 195, 124, 0.34);
+      backdrop-filter: blur(8px);
+    }
+
+    .cine-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cine-progress {
+      width: clamp(80px, 11vw, 180px);
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 232, 182, 0.22);
+      overflow: hidden;
+    }
+
+    #cineFill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e7b560, #ffe8a8);
+      transition: width 0.12s linear;
+    }
+
+    #skipCine {
+      padding: 0.38em 0.9em;
+      font-size: clamp(11px, 0.85vw, 14px);
+      background: rgba(11, 20, 35, 0.62);
+    }
+
+    /* ================= 大厅礼物操作栏 ================= */
+    #hall {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.85s ease, visibility 0.85s ease;
+    }
+
+    #hall.on {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    #giftbar {
+      position: absolute;
+      bottom: 2.6%;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: clamp(6px, 0.72vw, 14px);
+      width: 94%;
+      justify-content: center;
+      flex-wrap: wrap;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    #hall.on #giftbar {
+      pointer-events: auto;
+    }
+
+    #frame.modal-open #giftbar,
+    #frame.letter-open #giftbar,
+    #frame.wish-open #giftbar {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(12px);
+    }
+
+    .gift {
+      min-width: clamp(104px, 12.6vw, 205px);
+      padding: 0.56em 0.85em;
+      background: linear-gradient(145deg, rgba(105, 25, 42, 0.86), rgba(62, 17, 29, 0.88));
+      border: 1px solid rgba(235, 195, 124, 0.74);
+      font-size: clamp(11px, 0.92vw, 16px);
+      letter-spacing: 0.05em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.42em;
+    }
+
+    .gift.done {
+      background: linear-gradient(145deg, rgba(28, 78, 69, 0.88), rgba(18, 52, 48, 0.90));
+      border-color: rgba(196, 224, 184, 0.72);
+    }
+
+    .gift.ready-letter {
+      background: linear-gradient(135deg, rgba(164, 46, 54, 0.94), rgba(182, 118, 44, 0.90));
+      border-color: #ffe39e;
+      animation: goldPulse 2.2s ease-in-out infinite;
+    }
+
+    /* ================= 礼物特写全屏沉浸特效舞台（无弹窗框体，纯净零伪影过渡） ================= */
+    #result {
+      position: absolute;
+      inset: 0;
+      z-index: 16;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: scale(1.04);
+      transition:
+        opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0.44s;
+    }
+
+    #result.on {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: scale(1);
+      transition:
+        opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0s;
+    }
+
+    .gift-stage-wrap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1320;
+    }
+
+    #giftMovie, #giftCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 0.22s ease-out;
+    }
+
+    /* 全屏 60fps 热可可蒸汽与水晶球星尘折射层 */
+    #giftFxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* 顶部低调映画标牌与底部无框渐变字幕区 */
+    .gift-badge {
+      position: absolute;
+      left: 2.6%;
+      top: 10.2%;
+      z-index: 3;
+      padding: 0.36em 1em;
+      border-radius: 999px;
+      font-size: clamp(11px, 0.86vw, 15px);
+      letter-spacing: 0.16em;
+      color: #fff2cf;
+      background: rgba(10, 17, 30, 0.52);
+      border: 1px solid rgba(235, 195, 124, 0.45);
+      backdrop-filter: blur(8px);
+    }
+
+    .gift-hud {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 3;
+      padding: clamp(32px, 5vh, 64px) 5% clamp(18px, 3vh, 34px);
+      background: linear-gradient(180deg, transparent 0%, rgba(7, 11, 20, 0.54) 45%, rgba(6, 9, 16, 0.86) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: clamp(6px, 0.8vh, 12px);
+      pointer-events: none;
+    }
+
+    .gift-hud h2 {
+      font-family: var(--font-display);
+      color: #ffe8ad;
+      font-size: clamp(22px, 2.3vw, 40px);
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      padding-left: 0.2em;
+      margin: 0;
+      text-shadow: 0 3px 22px rgba(0, 0, 0, 0.9), 0 0 24px rgba(255, 204, 118, 0.32);
+    }
+
+    .gift-hud p {
+      color: #f8e7c9;
+      font-size: clamp(13px, 1.15vw, 20px);
+      letter-spacing: 0.08em;
+      line-height: 1.65;
+      margin: 0;
+      max-width: 70%;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.92);
+    }
+
+    .gift-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 6px;
+      pointer-events: none;
+    }
+
+    #result.on .gift-actions {
+      pointer-events: auto;
+    }
+
+    /* 全局 60fps 魔法星尘粒子爆发转场层 */
+    #fxBurst {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 28;
+      pointer-events: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(154, 46, 58, 0.94), rgba(92, 26, 38, 0.94));
+      border-color: #f5ce82;
+      color: #fff6dc;
+    }
+
+    /* ================= 相框照片大图观赏弹窗 ================= */
+    #photoViewer {
+      position: absolute;
+      inset: 0;
+      z-index: 23;
+      display: grid;
+      place-items: center;
+      background: rgba(5, 10, 20, 0.72);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    #photoViewer.on {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ================= 第五份礼物：欧式奢华精装对开圣诞贺卡（一屏零滚动条） ================= */
+    #letter {
+      position: absolute;
+      inset: 0;
+      z-index: 26;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.0% 3.0%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 45%, rgba(28, 16, 18, 0.72), rgba(5, 9, 17, 0.90));
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.42s ease, visibility 0s linear 0.44s;
+    }
+
+    #letter.on {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 0.46s ease, visibility 0s linear 0s;
+    }
+
+    /* 外层：深酒红天鹅绒精装硬壳贺卡封套（四角鎏金包边） */
+    .paper-shell {
+      position: relative;
+      width: min(1600px, 93.5%);
+      height: min(900px, 89%);
+      padding: clamp(10px, 1.05vw, 17px);
+      border-radius: 14px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(162, 42, 56, 0.48) 0%, transparent 65%),
+        linear-gradient(145deg, #641522 0%, #460e19 48%, #5b1320 100%);
+      border: 1.5px solid rgba(238, 198, 122, 0.78);
+      box-shadow:
+        0 34px 100px rgba(0, 0, 0, 0.88),
+        0 0 42px rgba(235, 182, 92, 0.16),
+        inset 0 1px 0 rgba(255, 232, 182, 0.42),
+        inset 0 0 28px rgba(24, 4, 8, 0.55);
+      display: flex;
+      flex-direction: column;
+      transform: perspective(1900px) rotateX(6deg) translateY(14px) scale(0.965);
+      transform-origin: 50% 48%;
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #letter.on .paper-shell {
+      transform: perspective(1900px) rotateX(0deg) translateY(0) scale(1);
+    }
+
+    /* 酒红精装壳内细金烫印装饰线 */
+    .paper-shell::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 10px;
+      border: 1px solid rgba(240, 202, 130, 0.32);
+      pointer-events: none;
+    }
+
+    /* 对开宣纸贺卡内页：零滚动条，模拟手工棉纸与真实书脊微弧对折光影 */
+    .paper {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      padding: clamp(10px, 1.0vw, 16px);
+      background-color: #fbf2de;
+      background-image:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.30) 0%, transparent 9%, rgba(145, 98, 44, 0.16) 49.1%, rgba(74, 42, 16, 0.28) 50%, rgba(255, 252, 242, 0.45) 51.1%, transparent 59%, rgba(158, 108, 48, 0.16) 100%),
+        radial-gradient(ellipse at 25% 18%, rgba(255, 250, 234, 0.6) 0%, transparent 55%),
+        radial-gradient(ellipse at 75% 82%, rgba(242, 218, 174, 0.36) 0%, transparent 55%),
+        repeating-linear-gradient(0deg, rgba(132, 92, 48, 0.032) 0px, rgba(132, 92, 48, 0.032) 1px, transparent 1px, transparent 9px);
+      color: #3a2b24;
+      border-radius: 6px;
+      border: 1px solid #cfa96e;
+      box-shadow:
+        0 6px 26px rgba(24, 6, 10, 0.52),
+        0 0 0 1px rgba(255, 250, 234, 0.65) inset;
+      position: relative;
+      display: flex;
+    }
+
+    .paper-spread {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(30px, 3.4vw, 62px);
+      padding: clamp(18px, 2.0vw, 34px) clamp(26px, 3.0vw, 54px);
+      border: 1.5px solid rgba(190, 144, 78, 0.72);
+      outline: 1px solid rgba(190, 144, 78, 0.30);
+      outline-offset: 5px;
+      border-radius: 3px;
+      background:
+        linear-gradient(90deg, #fcf6e8 0%, #f9f0dc 46.8%, #e9d6b2 49.7%, #fbf4e4 51.3%, #f8eed9 100%);
+      position: relative;
+    }
+
+    /* 中缝书脊折痕与垂落的酒红金边丝带书签 */
+    .paper-spread::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, rgba(126, 84, 38, 0.14), rgba(112, 72, 30, 0.38) 50%, rgba(126, 84, 38, 0.14));
+      pointer-events: none;
+    }
+
+    .card-ribbon {
+      position: absolute;
+      left: 50%;
+      top: -12px;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 112px;
+      z-index: 4;
+      pointer-events: none;
+      background: linear-gradient(90deg, #741422 0%, #ad2436 45%, #8a1929 100%);
+      border-left: 1px solid rgba(244, 204, 128, 0.65);
+      border-right: 1px solid rgba(244, 204, 128, 0.65);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+      filter: drop-shadow(0 6px 8px rgba(32, 8, 12, 0.36));
+    }
+
+    /* 贺卡四角烫金冬青蔓藤矢量装饰 */
+    .corner-ornament {
+      position: absolute;
+      width: clamp(54px, 4.4vw, 76px);
+      height: clamp(54px, 4.4vw, 76px);
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.92;
+    }
+    .corner-tl { left: 6px; top: 6px; }
+    .corner-tr { right: 6px; top: 6px; transform: scaleX(-1); }
+    .corner-bl { left: 6px; bottom: 6px; transform: scaleY(-1); }
+    .corner-br { right: 6px; bottom: 6px; transform: scale(-1, -1); }
+
+    .paper-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+      z-index: 3;
+    }
+
+    .card-crest {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: clamp(6px, 0.8vh, 12px);
+    }
+
+    .card-crest svg {
+      width: clamp(130px, 12vw, 196px);
+      height: auto;
+      margin-bottom: 4px;
+    }
+
+    .kicker {
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(8px, 0.62vw, 11px);
+      letter-spacing: 0.30em;
+      color: #9b7344;
+      margin-bottom: 0.25em;
+    }
+
+    /* 有机熔蜡火漆印章容器 */
+    .seal-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      margin-top: clamp(8px, 1.2vh, 16px);
+      padding-right: 8px;
+    }
+
+    .seal-date {
+      font-family: var(--font-display);
+      font-size: clamp(11px, 0.88vw, 15px);
+      letter-spacing: 0.16em;
+      color: #8c6642;
+      text-align: right;
+    }
+
+    .wax-seal-svg {
+      width: clamp(52px, 3.8vw, 66px);
+      height: clamp(52px, 3.8vw, 66px);
+      filter: drop-shadow(0 5px 10px rgba(96, 16, 22, 0.38));
+      flex-shrink: 0;
+    }
+
+    .paper h2 {
+      text-align: center;
+      color: #811e26;
+      font-family: var(--font-display);
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      padding-left: 0.2em;
+      font-size: clamp(20px, 2.05vw, 36px);
+      margin: 0 0 0.1em;
+    }
+
+    .salute {
+      text-align: center;
+      color: #846042;
+      font-family: var(--font-display);
+      font-size: clamp(11px, 0.92vw, 16px);
+      letter-spacing: 0.22em;
+      padding-left: 0.22em;
+      margin-bottom: 0.45em;
+    }
+
+    .letter-rule {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #c4884c, transparent);
+      margin: 0 auto 0.65em;
+      width: 72%;
+      position: relative;
+    }
+
+    .letter-rule::after {
+      content: "✦";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: #faf2df;
+      padding: 0 10px;
+      font-size: 11px;
+      color: #c28647;
+    }
+
+    .letter-col-body {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(4px, 0.62vh, 10px);
+    }
+
+    #letterbody p,
+    .letter-col-body p {
+      font-family: var(--font-body);
+      font-size: clamp(11px, 0.90vw, 16.2px);
+      font-weight: 500;
+      letter-spacing: 0.042em;
+      line-height: 1.72;
+      margin: 0;
+      text-indent: 2em;
+      color: #3d2c23;
+      user-select: text;
+    }
+
+    .letter-col-body p.lead-line {
+      text-indent: 0;
+      font-family: var(--font-display);
+      font-size: clamp(13px, 1.06vw, 19px);
+      color: #7c2c27;
+      margin-bottom: 2px;
+    }
+
+    .letter-col-body p.strong {
+      font-family: var(--font-display);
+      font-size: clamp(13px, 1.05vw, 18.8px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.56;
+      text-indent: 0;
+      padding: 0.52em 0.9em;
+      margin: 0.26em 0;
+      color: #8c1a24;
+      background: linear-gradient(90deg, #fcebc4 0%, #faf0d6 100%);
+      border: 1px solid rgba(196, 134, 68, 0.42);
+      border-left: 3.5px solid #9d242e;
+      border-radius: 0 6px 6px 0;
+      box-shadow: 0 2px 10px rgba(154, 98, 42, 0.10);
+    }
+
+    .letter-col-body p.sign-line {
+      text-indent: 0;
+      text-align: right;
+      font-family: var(--font-display);
+      font-size: clamp(12px, 1.02vw, 18.5px);
+      color: #7c2427;
+      line-height: 1.48;
+    }
+
+    .letter-footer {
+      margin-top: auto;
+      padding-top: clamp(8px, 1vh, 13px);
+      border-top: 1px solid rgba(190, 144, 78, 0.36);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .letter-footer button {
+      padding: 0.42em 1.1em;
+      font-size: clamp(11px, 0.85vw, 15px);
+    }
+
+    #letterclose {
+      position: absolute;
+      right: 18px;
+      top: 16px;
+      z-index: 6;
+      padding: 0.34em 0.88em;
+      font-size: clamp(10px, 0.78vw, 13px);
+      background: rgba(94, 21, 34, 0.92);
+      border-color: rgba(244, 206, 132, 0.75);
+    }
+
+    /* ================= 烟花夜空与 2027 许愿界面 ================= */
+    #wish {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.75s ease, visibility 0.75s ease;
+      background: #06101f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 3D 建模庄园烟花盛典 60fps 背景舞台画布（不使用任何 2D 照片贴图） */
+    #wishMovie, #wishBgCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #wish.on {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    #wishBackdrop {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(4, 11, 24, 0.44) 0%, rgba(6, 14, 28, 0.22) 52%, rgba(5, 10, 20, 0.62) 100%);
+      pointer-events: none;
+    }
+
+    #wishcanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 烟花终章祝福玻璃礼牌：置于画面下方石阶红毯前，与封面玻璃牌首尾呼应，
+       上半屏漫天 3D 烟花与庄园尖塔 100% 通透无遮挡，文字极清晰且与雪夜色调浑然一体 */
+    #skyWishDisplay {
+      position: absolute;
+      left: 50%;
+      bottom: clamp(18px, 3.0%, 38px);
+      transform: translateX(-50%) translateY(14px);
+      z-index: 4;
+      width: min(860px, 88%);
+      padding: clamp(14px, 1.6vw, 24px) clamp(24px, 3.2vw, 48px);
+      text-align: center;
+      border-radius: 18px;
+      border: 1px solid rgba(244, 208, 138, 0.62);
+      background: linear-gradient(145deg, rgba(10, 22, 42, 0.78) 0%, rgba(38, 18, 28, 0.76) 100%);
+      box-shadow:
+        0 20px 64px rgba(0, 0, 0, 0.68),
+        inset 0 1px 0 rgba(255, 240, 204, 0.30),
+        inset 0 0 32px rgba(255, 214, 138, 0.08);
+      backdrop-filter: blur(12px);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #skyWishDisplay::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 13px;
+      border: 1px solid rgba(244, 208, 138, 0.24);
+      pointer-events: none;
+    }
+
+    #skyWishDisplay.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .sky-kicker {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(9px, 0.70vw, 12px);
+      letter-spacing: 0.34em;
+      color: rgba(242, 204, 134, 0.88);
+      margin-bottom: 0.45em;
+    }
+
+    #skyWishText {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 1.92vw, 34px);
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      line-height: 1.32;
+      white-space: nowrap;
+      color: #fff3d0;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+      margin-bottom: 0.25em;
+    }
+
+    .sky-sub {
+      font-size: clamp(12px, 1.02vw, 18px);
+      letter-spacing: 0.18em;
+      color: #f6dcb0;
+      margin-bottom: 0.62em;
+    }
+
+    .sky-rule {
+      width: 58%;
+      height: 1px;
+      margin: 0 auto 0.62em;
+      background: linear-gradient(90deg, transparent, rgba(244, 204, 128, 0.78), transparent);
+    }
+
+    #skyBlessing {
+      font-family: var(--font-display);
+      font-size: clamp(13px, 1.15vw, 21px);
+      letter-spacing: 0.22em;
+      color: #ffe29e;
+      margin-bottom: 0.78em;
+    }
+
+    .wish-tip {
+      font-size: clamp(10px, 0.78vw, 13px);
+      letter-spacing: 0.14em;
+      color: rgba(242, 220, 178, 0.72);
+      margin-top: 0.65em;
+    }
+
+    .wish-btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    #wish.on .wish-btn-row {
+      pointer-events: auto;
+    }
+
+    /* 顶部柔和提示气泡（位于顶部栏中央空档，绝不遮挡树顶圣诞星） */
+    #hint {
+      position: absolute;
+      left: 50%;
+      top: 2.7%;
+      transform: translateX(-50%);
+      z-index: 25;
+      max-width: 48%;
+      padding: 0.42em 1.15em;
+      text-align: center;
+      border-radius: 999px;
+      background: rgba(11, 20, 34, 0.82);
+      border: 1px solid rgba(235, 195, 124, 0.50);
+      color: #ffecbe;
+      font-size: clamp(11px, 0.9vw, 15px);
+      letter-spacing: 0.08em;
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    #hint.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 780px) {
+      #brand { display: none; }
+      .cover-card { padding: 24px 20px 26px; }
+      .cover-edition { letter-spacing: 0.16em; padding-left: 0.16em; }
+      .cover-collection { gap: 5px; padding: 8px 4px; font-size: 8px; letter-spacing: 0.05em; }
+      .cover-footer { gap: 5px; font-size: 7px; letter-spacing: 0.12em; padding-left: 0.12em; }
+      #enter { min-width: 0; width: 82%; padding-left: 0.8em; padding-right: 0.8em; }
+      .cover-seal { right: 12px; bottom: 14px; width: 38px; height: 38px; }
+      .cover-seal span { font-size: 9px; }
+      .cover-seal small { font-size: 6px; }
+      .gift { min-width: 28%; font-size: 11px; padding: 0.48em 0.5em; }
+      .paper { padding: 20px 18px; }
+      .paper-inner { padding: 14px 14px; }
+      #letterbody p { font-size: 13px; line-height: 1.85; }
+    }
+  </style>
+  <link rel="stylesheet" href="./winter/rooms.css">
+  <link rel="stylesheet" href="./winter/palace.css">
+  <link rel="stylesheet" href="./winter/paper.css">
+  <link rel="stylesheet" href="./winter/album.css">
+  <link rel="stylesheet" href="./winter/memories.css">
+  <link rel="stylesheet" href="./winter/keepsake.css">
+  <link rel="stylesheet" href="./winter/carillon.css">
+  <link rel="stylesheet" href="./winter/window.css">
+</head>
+<body>
+  <div id="app">
+    <div id="frame" class="cover-mode">
+      <!-- 16:9 双缓冲主画布（连续运镜 + 大厅静止与小熊陪伴） -->
+      <div id="stageWrap">
+        <canvas id="stage" width="1920" height="1080"></canvas>
+        <video id="cinematicVideo" preload="auto" muted playsinline disablepictureinpicture></video>
+      </div>
+      <div id="coverGlow"></div>
+      <canvas id="hearthCanvas" width="300" height="300"></canvas>
+      <video id="hearthMovie" muted loop playsinline preload="none"></video>
+      <!-- 1920×1080 逻辑叠加层：自定义 3D 照片槽位 + 相框/礼盒热点 -->
+      <div id="overlayLayer"></div>
+      <div id="vignette"></div>
+      <canvas id="snow" width="1920" height="1080"></canvas>
+      <div id="bellFlash"></div>
+
+      <!-- 顶部导航与控制栏 -->
+      <div id="top">
+        <div id="brand"><span class="star-dot">✦</span> PAWLIGHT · 圣诞庄园</div>
+        <div id="controls">
+          <button class="ctrl-btn" id="music" title="播放或暂停《圣诞星》">♫ 音乐</button>
+          <button class="ctrl-btn" id="photos" title="给圣诞树换上自己的照片，写下回忆" aria-controls="upload" aria-expanded="false">照片</button>
+          <button class="ctrl-btn" id="wishbtn" title="进入雪山夜空许下 2027 愿望">✦ 许愿</button>
+          <button class="ctrl-btn" id="fullscreen" title="切换全屏沉浸观看">全屏</button>
+          <button class="ctrl-btn" id="restart" title="回到庄园门外重新体验">重播</button>
+        </div>
+      </div>
+
+      <!-- 封面玻璃牌 -->
+      <div id="veil">
+        <div class="cover-card">
+          <div class="cover-ornament">✦ ✧ ✦</div>
+          <div class="cover-edition">PRIVATE NEW YEAR EDITION · 2027</div>
+          <h1>圣诞庄园</h1>
+          <p class="cover-sub">写给素未谋面的你</p>
+          <div class="cover-rule"></div>
+          <div class="cover-tease">在雪落下之前，庄园为你留了一盏灯。<br>推开门，收下五份礼物，也读完一封写给你的信。</div>
+          <div class="cover-collection" aria-label="庄园内容">
+            <span>五份礼物</span><i></i><span>八段回忆</span><i></i><span>一封新年信</span>
+          </div>
+          <div class="cover-footer"><span>CHRISTMAS NIGHT</span><b>·</b><span>2026&nbsp;→&nbsp;2027</span></div>
+          <button id="exploreNow" class="cover-explore">进入第一人称自由探索</button>
+          <button id="enter" class="cover-cinema">先看入场运镜，再进入大厅</button>
+          <div class="cover-controls-hint">鼠标转向 · W A S D 移动 · M 打开庄园地图</div>
+          <div class="cover-seal" aria-hidden="true"><span>2027</span><small>新年</small></div>
+        </div>
+      </div>
+
+      <div id="firstPersonHud" hidden aria-live="polite">
+        <span class="fp-badge">FIRST PERSON · 自由探索</span>
+        <span id="fpLocation">大厅</span>
+        <span class="fp-help">鼠标转向&nbsp;&nbsp;W A S D 移动&nbsp;&nbsp;M 地图&nbsp;&nbsp;Esc 退出</span>
+        <span class="fp-crosshair" aria-hidden="true"></span>
+      </div>
+
+      <!-- 连续运镜字幕与进度条 -->
+      <div id="cinematicBar">
+        <div class="cine-caption" id="cineCaption">雪夜里，庄园的灯火一直亮着</div>
+        <div class="cine-right">
+          <div class="cine-progress"><div id="cineFill"></div></div>
+          <button id="skipCine">跳过运镜 ⏭</button>
+        </div>
+      </div>
+
+      <!-- 大厅五份礼物交互栏 -->
+      <div id="hall">
+        <div id="giftbar"></div>
+      </div>
+
+      <!-- 礼物特写全屏沉浸舞台（无生硬弹窗，以魔法星尘与电影镜头呈现） -->
+      <div id="result">
+        <div class="gift-stage-wrap" id="giftStageWrap">
+          <canvas id="giftCanvas" width="1920" height="1080"></canvas>
+          <video id="giftMovie" muted playsinline preload="none" style="visibility:hidden"></video>
+          <canvas id="giftFxCanvas" width="1920" height="1080"></canvas>
+          <div class="gift-badge" id="giftBadge">礼物特写</div>
+          <div class="gift-hud">
+            <h2 id="giftname"></h2>
+            <p id="giftmsg"></p>
+            <div class="gift-actions">
+              <button id="giftReplay">再看一遍</button>
+              <button id="openLetterFromGift" class="btn-primary" style="display:none;">展开阅读新年信</button>
+              <button id="back" class="btn-primary">把礼物放在身边</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 全局 60fps 魔法星尘爆发转场特效层 -->
+      <canvas id="fxBurst" width="1920" height="1080"></canvas>
+
+      <!-- 树上回忆照片大图观赏弹窗 -->
+      <section id="photoViewer" role="dialog" aria-modal="true" aria-label="树上的八张回忆" inert>
+        <div class="album-deck">
+          <div class="album-mat">
+            <button type="button" id="photoFocus" aria-label="放大照片"><img id="viewerImg" draggable="false" alt="圣诞树相框回忆照片"></button>
+          </div>
+          <div class="album-panel">
+            <img class="botanical" src="./winter/art/spray.svg" alt="">
+            <div class="album-copy" aria-live="polite">
+              <small id="picKicker"></small>
+              <h3 id="viewerTitle">回忆相框</h3>
+              <p id="picNote"></p>
+            </div>
+            <nav id="photoSheet" aria-label="八张回忆"></nav>
+            <div class="album-actions">
+              <button type="button" id="albumPlay" class="tour-key chosen"></button>
+              <button type="button" id="turnByHand" class="tour-key" title="亲手翻一翻，保存含八张照片和题笺的相册"></button>
+            </div>
+          </div>
+        </div>
+        <nav class="album-paging" aria-label="翻看照片">
+          <button type="button" id="prevPic" aria-label="上一张"></button>
+          <span id="picNum"></span>
+          <button type="button" id="nextPic" aria-label="下一张"></button>
+        </nav>
+        <button type="button" id="viewerClose" class="tour-return">回大厅</button>
+        <button type="button" id="zoomPhoto" class="tour-return"><span>放大欣赏</span></button>
+        <video id="albumFilm" muted playsinline disablepictureinpicture preload="none"></video>
+        <button type="button" id="movieBack" class="tour-return" hidden>回到相簿</button>
+      </section>
+
+      <!-- 2027 · 手工装帧。文案由同一份 LETTER_PARAGRAPHS 排入两页与大字版。 -->
+      <div id="letter" role="dialog" aria-modal="true" aria-label="写给素未谋面的你">
+        <div class="paper-shell">
+          <article class="paper" id="letterPaper">
+            <div class="paper-spread" id="letterbody">
+              <img class="page-sprig north-west" src="./winter/art/spray.svg" alt="">
+              <img class="page-sprig north-east" src="./winter/art/spray.svg" alt="">
+              <div class="paper-col paper-left">
+                <header class="folio-head">
+                  <div class="folio-deck"><i></i>A WINTER LETTER<i></i></div>
+                  <h2>写给冬日里的你</h2>
+                  <div class="folio-year">✧　 MERRY CHRISTMAS 　✧</div>
+                </header>
+                <div class="letter-col-body" id="letterLeft"></div>
+              </div>
+              <div class="paper-col paper-right">
+                <div class="letter-col-body" id="letterRight"></div>
+                <div class="letter-signature"><div>雪夜，写于圣诞庄园<br><small>DEC 22 &nbsp; · &nbsp; 2026</small></div>
+                  <img src="./winter/art/seal.svg" class="stamp-red" alt="雪花火漆印章"></div>
+              </div>
+              <img class="postal-view" src="./winter/art/panorama.svg" alt="">
+              <div class="card-ribbon" aria-hidden="true"></div>
+            </div>
+          </article>
+        </div>
+        <div id="readingPane" tabindex="0" aria-label="大字阅读" hidden>
+          <div class="page-reader">
+            <div class="folio-deck"><i></i>A WINTER LETTER<i></i></div>
+            <h2>写给冬日里的你</h2>
+            <div id="letterBig"></div>
+            <img class="read-art" src="./winter/art/panorama.svg" alt="">
+          </div>
+        </div>
+        <nav class="mail-buttons" aria-label="信件操作">
+          <button id="letterclose">合上贺卡</button>
+          <button id="letterReader" aria-pressed="false">大字阅读</button>
+          <a id="letterSave" href="./winter/art/letter2027.png" download="写给素未谋面的你·2027.png">保存信笺</a>
+          <button id="letterBack">回大厅</button>
+          <button id="letterToWish" class="btn-primary">去看新年烟花</button>
+        </nav>
+      </div>
+
+      <!-- 烟花夜景与 2027 沉浸祝福终章（固定机位 3D 建模庄园永动烟花，下方磨砂玻璃细金礼牌首尾呼应） -->
+      <section id="carillon" role="dialog" aria-modal="true" aria-labelledby="yearTitle" tabindex="-1" hidden>
+        <img id="clockNegative" alt="黄铜座钟，窗外是一座下雪的小镇">
+        <canvas id="clockHands" width="1920" height="1080" aria-hidden="true"></canvas>
+        <video id="clockFilm" muted playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
+        <button id="leaveClock" class="tour-return" type="button">回大厅</button>
+        <div class="clock-type">
+          <div class="year-rule" aria-hidden="true"><i></i><span>2026 &nbsp; ✦ &nbsp; 2027</span><i></i></div>
+          <form id="clockForm">
+            <h2 id="yearTitle">留十秒，给一个愿望</h2>
+            <label for="clockWish">这一次，先为自己许个愿吧。</label>
+            <input id="clockWish" maxlength="28" autocomplete="off" placeholder="写在这里，或在心里默念" aria-label="写下愿望，也可以留空默念">
+            <button type="submit" id="startClock"><span>一起倒数</span></button>
+          </form>
+          <div id="countLines" hidden>
+            <span id="secondsLeft" role="timer" aria-live="polite"></span>
+            <p id="countWish"></p>
+            <button id="skipClock" type="button">直接看烟花</button>
+          </div>
+        </div>
+      </section>
+      <div id="wish">
+        <canvas id="wishBgCanvas" width="1920" height="1080"></canvas>
+        <video id="wishMovie" muted playsinline loop preload="none" style="visibility:hidden"></video>
+        <img id="silentRoof" alt="">
+        <div id="wishBackdrop"></div>
+        <canvas id="wishcanvas" width="1920" height="1080"></canvas>
+        <div id="skyDedication"></div>
+        <button id="skyToggle" type="button" class="tour-return" aria-pressed="false">只看烟花</button>
+        <button id="skyGlobe" type="button" class="tour-return">收藏这场雪</button>
+        <div id="skyWishDisplay">
+          <div class="sky-kicker">PAWLIGHT · 2027 NEW YEAR FIREWORKS</div>
+          <div id="skyWishText">祝你2027年，平安喜乐，万事胜意</div>
+          <div class="sky-sub">日子有盼头，生活有甜头，一切渐入佳境</div>
+          <div class="sky-rule"></div>
+          <div id="skyBlessing">新年快乐，陌生人 · 愿你我皆是这人间的幸运儿</div>
+          <form id="wishForm" hidden>
+            <input id="personalWish" aria-label="写给自己的新年愿望" maxlength="28" placeholder="愿新的一年……" autocomplete="off">
+            <button type="submit" class="btn-primary">放到星空里</button>
+          </form>
+          <div class="wish-btn-row">
+            <button id="writeWish">写下心愿</button>
+            <button id="printWish">制作明信片</button>
+            <button id="wishfire" class="btn-primary">再放一轮烟花</button>
+            <button id="wishclose">回到圣诞大厅</button>
+          </div>
+          <div class="wish-tip">轻点夜空，给自己放一朵烟花</div>
+        </div>
+      </div>
+
+      <!-- 相片与题笺一直保留在当前标签页内。 -->
+      <section id="upload" aria-labelledby="memoryTitle">
+        <div class="memory-head">
+          <div><small>THE MEMORY TREE</small><h2 id="memoryTitle">把回忆挂上圣诞树</h2></div>
+          <button id="uploadClose" type="button" aria-label="收起照片夹"></button>
+        </div>
+        <div class="memory-folio">
+          <button id="mode8" type="button" aria-pressed="true">八幅回忆</button>
+          <button id="mode4" type="button" aria-pressed="false">四季寄语</button>
+          <span id="memoryCount"></span>
+        </div>
+        <div id="uploadList" aria-label="选择画框"></div>
+        <div class="memory-actions">
+          <button type="button" id="replaceMemory">换这张</button>
+          <button type="button" id="memoryPick">批量选照片</button>
+          <input type="file" id="memoryMany" accept="image/*" hidden multiple>
+        </div>
+        <div class="memory-lines">
+          <div><label for="memoryName" id="memoryLabel">照片题名</label><button id="memoryUndo" type="button">恢复此页</button></div>
+          <input type="text" id="memoryName" maxlength="11" autocomplete="off" placeholder="给这一天取个名字">
+          <textarea id="memoryNote" rows="2" maxlength="34" aria-label="这张照片的题笺" placeholder="写一句只有你们才懂的话" spellcheck="false"></textarea>
+        </div>
+        <div class="memory-status" id="memoryStatus" role="status"></div>
+        <div class="memory-foot">
+          <button type="button" id="resetPhotos">全部恢复</button>
+          <button type="button" id="saveTree">保存回忆树</button>
+        </div>
+      </section>
+
+      <!-- 顶部柔和提示气泡 -->
+      <div id="hint"></div>
+
+      <!-- 优先现场提供的原音轨，在无 AAC 的浏览器里改用同一首歌的 Opus 版。 -->
+      <audio id="audio" preload="auto" loop>
+        <source src="../audio/star.m4a" type="audio/mp4">
+        <source src="./winter/star.webm" type="audio/webm; codecs=opus">
+        <source src="../audio/star.wav" type="audio/wav">
+      </audio>
+    </div>
+  </div>
+
+  <script src="./winter/media.js"></script>
+  <script src="./winter/compat.js"></script>
+  <script src="./winter/projection.js"></script>
+  <script src="./winter/chimes.js"></script>
+  <script src="./winter/rail.js"></script>
+  <script src="./winter/atelier.js"></script>
+  <script src="./winter/captions.js"></script>
+  <script src="./winter/leaves.js"></script>
+  <script src="./winter/book-reader.js"></script>
+  <script src="./winter/bookbinding.js"></script>
+  <script src="./winter/album.js"></script>
+  <script src="./winter/memories.js"></script>
+  <script src="./winter/hangers.js"></script>
+  <script src="./winter/finale.js"></script>
+  <script src="./winter/sparks.js"></script>
+  <script src="./winter/starscore.js"></script>
+  <script src="./winter/constellations.js"></script>
+  <script src="./winter/weather.js"></script>
+  <script src="./winter/play.js"></script>
+  <script src="./winter/palace.js"></script>
+  <script src="./winter/post.js"></script>
+  <script src="./winter/greeting.js"></script>
+  <script src="./winter/keepsake.js"></script>
+  <script src="./winter/rooms.js"></script>
+  <script src="./winter/clock-stock.js"></script>
+  <script src="./winter/carillon.js"></script>
+  <script src="./winter/frost-pen.js"></script>
+  <script src="./winter/window-film.js"></script>
+  <script src="./winter/window.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      /* =====================================================================
+         1. 核心静态配置（内嵌坐标与原文，彻底兼容双击 file:// 离线打开）
+         ===================================================================== */
+      const $ = (sel) => document.querySelector(sel);
+      const frameEl = $("#frame");
+      const stageCanvas = $("#stage");
+      const stageCtx = stageCanvas.getContext("2d", { alpha: false, desynchronized: true });
+      const cinematicVideo = $("#cinematicVideo");
+      const movies = new Set(window.WINTER_FILMS || []);
+      if(movies.has("arrival")) window.EstateReel.attach(cinematicVideo,"arrival");
+      else {
+        const sourceMovie = document.createElement("source");
+        sourceMovie.src = "../assets/cinematic_60fps.mp4";
+        sourceMovie.type = "video/mp4";cinematicVideo.append(sourceMovie);
+      }
+      const giftMovie = $("#giftMovie"), hearthMovie = $("#hearthMovie"), wishMovie = $("#wishMovie");
+      // 每次播放只保留一组监听器，解码器送出有效画面后再盖住底图。
+      function playFilm(el, name, onFail, onEnd) {
+        stopFilm(el);
+        if (!movies.has(name)) { onFail(); return; }
+        const active = new AbortController();
+        const ev = { once:true, signal:active.signal };
+        el._job = active;
+        let timer = setTimeout(fail, 4000);
+        active.signal.addEventListener("abort", () => clearTimeout(timer), {once:true});
+        function fail() {
+          if (active.signal.aborted) return;
+          stopFilm(el);
+          onFail();
+        }
+        el.onloadeddata = null;
+        el.addEventListener("error", fail, ev);
+        if (onEnd) el.addEventListener("ended", onEnd, ev);
+        el.addEventListener("playing", () => {
+          clearTimeout(timer);
+          if (!active.signal.aborted && el.readyState >= 2) {
+            el.style.visibility = "visible";
+            el.classList.add("ready");
+          }
+        }, ev);
+        el.muted = true;
+        el.src = window.EstateReel.source(name);
+        el.play().catch(fail);
+      }
+      function stopFilm(el) {
+        el._job?.abort();
+        el._job = null;
+        el.pause();
+        el.style.visibility = "hidden";
+        el.classList.remove("ready");
+        if (el.hasAttribute("src")) {
+          el.removeAttribute("src");
+          el.load();
+        }
+      }
+      const hearthCanvas = $("#hearthCanvas");
+      const hearthCtx = hearthCanvas.getContext("2d");
+      const snowCanvas = $("#snow");
+      const snowCtx = snowCanvas.getContext("2d", { alpha: true, desynchronized: true });
+      const overlayLayer = $("#overlayLayer");
+      const veilEl = $("#veil");
+      const hallEl = $("#hall");
+      const firstPersonHud = $("#firstPersonHud");
+      const fpLocation = $("#fpLocation");
+      const hintEl = $("#hint");
+      const resultEl = $("#result");
+      const giftCanvas = $("#giftCanvas");
+      const giftCtx = giftCanvas.getContext("2d");
+      const giftFxCanvas = $("#giftFxCanvas");
+      const giftFxCtx = giftFxCanvas.getContext("2d");
+      const fxBurstCanvas = $("#fxBurst");
+      const fxBurstCtx = fxBurstCanvas.getContext("2d");
+      const letterEl = $("#letter");
+      const wishEl = $("#wish");
+      const wishBgCanvas = $("#wishBgCanvas");
+      const wishBgCtx = wishBgCanvas.getContext("2d");
+      const wishCanvas = $("#wishcanvas");
+      let midnight = null;
+      const audioEl = $("#audio");
+      // The unmodified AAC is -10.6 LUFS, its Opus fallback is -11.8.
+      // Start both at the same perceived level as the screening room.
+      // Lower the player's gain only. Leave the guest's file untouched.
+      function balanceMusic() {
+        const trim = audioEl.currentSrc.endsWith(".webm") ? 2 : 3.2;
+        try { audioEl.volume = Math.pow(10, -trim / 20); } catch {}
+      }
+      balanceMusic();
+      if (!audioEl.readyState) audioEl.addEventListener("loadedmetadata", balanceMusic, { once: true });
+
+      /** 润色后的圣诞前夕双页信件原文（共 19 段，对齐 2026 年 12 月 22 日，索引 15 为核心红字强调句） */
+      const LETTER_PARAGRAPHS = [
+        "圣诞节快到了，想提前认认真真写一封信，送给此刻的你。",
+        "无论隔着多远，过着怎样的生活，此时此刻，都真诚地希望你过得很好。",
+        "圣诞将至，2027年也近在眼前了。",
+        "不知道即将过去的这一年，你过得怎么样。年初许下的愿望实现了几个，想去的地方有没有去，想见的人有没有见到，有没有在某个平凡的瞬间，忽然觉得生活也蛮可爱的。",
+        "倘若这一年还有许多遗憾，也没关系。",
+        "我们总习惯在岁末的时候，细数自己这一年获得了什么，却常常忘了，能够平安地走过四季，熬过那些无人知晓的难熬时刻，依然对明天有所期待，本身就是一件很了不起的事情。",
+        "所以，接下来的日子里，希望你能遇到很多很多恰到好处的幸运。",
+        "赶路的时候一路绿灯，出门的时候雨刚好停，想念一个人的时候恰好收到他的消息，随意走进的一家小店，有着意想不到的美味。",
+        "希望生活偶尔也能给你一些毫无征兆的惊喜，让你在某个寻常的日子里，突然觉得，幸好当初坚持了下来。",
+        "也希望你不必总是那么懂事，那么坚强。疲惫的时候有人分担，委屈的时候有人倾听，独处的时候也能自在欢喜。",
+        "人间辽阔，岁月漫长，许多美好的事情，或许还在赶来的路上。",
+        "很高兴能在这个冬夜，把这份温暖留在这里与你分享。",
+        "写到最后，送你几句最朴素的祝福。",
+        "愿你有钱可花，有梦可做，有人可念，有家可归。",
+        "愿你日有小暖，岁有小安，所遇皆善，所行皆顺。",
+        "提前祝你圣诞快乐，平安喜乐，万事胜意，日子有盼头，生活有甜头，一切渐入佳境。",
+        "好好吃饭，好好睡觉，好好爱自己。",
+        "提前祝你圣诞快乐。",
+        "愿你岁岁平安，永远被世界温柔相待。"
+      ];
+
+      /** 来自 Blender 真实投影（render/board8.json & render/hall_placements.json）的精确坐标 */
+      const BOARD_LAYOUT = {
+        width: 1920,
+        height: 1080,
+        pics: [
+          [[731.111, 476.882], [843.880, 462.827], [853.233, 537.330], [741.042, 551.865]],
+          [[1076.054, 470.829], [1189.354, 481.017], [1182.053, 556.332], [1069.307, 545.626]],
+          [[676.464, 634.270], [799.876, 645.621], [791.036, 726.068], [667.954, 715.719]],
+          [[1119.818, 647.522], [1243.782, 641.004], [1249.009, 722.775], [1125.436, 728.321]],
+          [[850.961, 302.701], [915.092, 298.043], [922.188, 389.130], [858.404, 394.037]],
+          [[1005.607, 306.477], [1069.879, 309.863], [1064.249, 401.354], [1000.322, 397.705]],
+          [[930.424, 468.895], [995.127, 472.096], [990.296, 563.286], [925.891, 560.236]],
+          [[914.426, 652.400], [999.367, 649.548], [1002.524, 733.449], [917.947, 736.129]]
+        ],
+        gifts: [
+          [572.198, 921.781],
+          [772.535, 929.284],
+          [960.000, 929.284],
+          [1147.465, 929.284],
+          [1347.802, 921.781]
+        ],
+        // 五节火车礼盒互不重叠的精确 3D 擦除区域（开过后贴合 hall_empty_boxes_0335.png 露出空车厢）
+        boxEraseRects: [
+          [488, 778, 689, 994],
+          [689, 786, 868, 994],
+          [868, 786, 1052, 994],
+          [1052, 786, 1231, 994],
+          [1231, 778, 1434, 994]
+        ],
+        // 五份礼物在大厅专属家具位置摆放后的 3D 精确区域（贴合 hall_all_placed_0335.png，两两零重叠）
+        placedRects: [
+          { rect: [72, 646, 336, 954], spotName: "壁炉旁红格子毯子", backMsg: "红围巾小熊正面对着你微笑，稳稳坐在壁炉旁的毯子上" },
+          { rect: [1495, 642, 1682, 830], spotName: "右侧圆木小茶几", backMsg: "雪花热可可已经稳稳端上右侧圆木小茶几" },
+          { rect: [366, 452, 518, 584], spotName: "左侧壁炉台烛光中央", backMsg: "航海水晶球已经摆上壁炉台，在烛光中熠熠生辉" },
+          { rect: [1352, 598, 1502, 766], spotName: "右侧深绿复古扶手椅", backMsg: "木马八音盒已经端坐在深绿扶手椅上" },
+          { rect: [318, 842, 492, 1040], spotName: "壁炉毯子前温暖木地板", backMsg: "2027 新年信已经珍藏在壁炉毯子前的木地板旁" }
+        ]
+      };
+
+      /** 八张默认用户纪念照片元数据 */
+      const PHOTO_SLOTS = [
+        { label: "画框 1 · 雪夜木屋", season: "春", src: "../assets/user/user_01.png", fallback: "../assets/photo0.jpg" },
+        { label: "画框 2 · 金毛与姜饼人", season: "夏", src: "../assets/user/user_02.png", fallback: "../assets/photo1.jpg" },
+        { label: "画框 3 · 极光雪山湖", season: "秋", src: "../assets/user/user_03.png", fallback: "../assets/photo2.jpg" },
+        { label: "画框 4 · 雪山烟花小镇", season: "冬", src: "../assets/user/user_04.png", fallback: "../assets/photo3.jpg" },
+        { label: "画框 5 · 壁炉暖眠橘猫", season: "暖", src: "../assets/user/user_05.png", fallback: "../assets/photo4.jpg" },
+        { label: "画框 6 · 窗边圣诞树", season: "光", src: "../assets/user/user_06.png", fallback: "../assets/photo5.jpg" },
+        { label: "画框 7 · 红帽雪人", season: "雪", src: "../assets/user/user_07.png", fallback: "../assets/photo6.jpg" },
+        { label: "画框 8 · 雪花热可可", season: "甜", src: "../assets/user/user_08.png", fallback: "../assets/photo7.jpg" }
+      ];
+
+      /** 五份礼物的完整配置（每份均对应连续 Blender 3D 渲染帧与专属回退） */
+      const GIFTS = [
+        {
+          id: 0,
+          name: "红围巾小熊",
+          badge: "第一份礼物 · 温暖陪伴",
+          msg: "疲惫的时候有人分担，委屈的时候有人倾听，独处的时候也能自在欢喜。",
+          prefix: "gift0",
+          start: 0,
+          end: 83,
+          fps: 24,
+          fallbacks: ["../raw/gift0_0058.png", "../raw/companion8_0335.png", "../raw/companion_0335.png"],
+          fx: "bear",
+          backText: "请小熊坐到壁炉旁毯子上"
+        },
+        {
+          id: 1,
+          name: "雪花热可可",
+          badge: "第二份礼物 · 冬日暖饮",
+          msg: "好好吃饭，好好睡觉，好好爱自己。",
+          prefix: "gift1",
+          start: 0,
+          end: 83,
+          fps: 24,
+          fallbacks: ["../raw/gift1_0058.png", "../assets/user/user_08.png"],
+          fx: "steam",
+          backText: "端上右侧圆木小茶几"
+        },
+        {
+          id: 2,
+          name: "一小片海",
+          badge: "第三份礼物 · 航海水晶球",
+          msg: "人间辽阔，岁月漫长，许多美好的事情，或许还在赶来的路上。",
+          prefix: "gift2",
+          start: 0,
+          end: 83,
+          fps: 24,
+          fallbacks: ["../raw/gift2_0058.png"],
+          fx: "globe",
+          backText: "摆上壁炉台烛光中"
+        },
+        {
+          id: 3,
+          name: "木马八音盒",
+          badge: "第四份礼物 · 机械旋转木马",
+          msg: "所以，新的一年，希望你能遇到很多很多恰到好处的幸运。",
+          prefix: "gift3",
+          start: 0,
+          end: 107,
+          fps: 24,
+          fallbacks: ["../raw/gift3_0078.png", "../raw/gift3_0058.png"],
+          fx: "carousel",
+          backText: "放到右侧复古扶手椅上"
+        },
+        {
+          id: 4,
+          name: "一封新年信",
+          badge: "第五份礼物 · 写给陌生人的 2027 手札",
+          msg: "火漆封印缓缓揭开，里面是一封认认真真写给你的新年信。",
+          prefix: "gift4",
+          start: 0,
+          end: 107,
+          fps: 24,
+          fallbacks: ["../raw/gift4_0093.png", "../tests/postC_0093.png", "../tests/postC_0051.png"],
+          fx: "letter",
+          backText: "珍藏在壁炉毯子旁"
+        }
+      ];
+
+      /* =====================================================================
+         2. 全局状态机与通用工具函数
+         ===================================================================== */
+      const state = {
+        phase: "cover",         // cover | cinematic | hall
+        firstPerson: false,     // 从进入开始即可自由走动的第一人称模式
+        firstPersonLook: {x: 0, y: 0},
+        opened: new Set(),      // 已打开的礼物索引集合
+        bearSeated: false,      // 小熊是否已坐到壁炉旁毯子上（打开礼物1后持久保留）
+        currentGift: -1,
+        photoMode: 8,           // 本机替换模式：8 张或 4 张
+        customPhotos: new Array(8).fill(null),
+        audioPlaying: false,
+        cineRaf: 0,
+        giftRaf: 0,
+        giftFxRaf: 0,
+        hearthRaf: 0,
+        snowRaf: 0,
+        wishRaf: 0,
+        letterAutoTimer: 0,
+        hintTimer: 0,
+        lastGoodFrame: null     // 最近一次成功绘制的主画布图片，杜绝任何黑屏
+      };
+
+      const pad4 = (n) => String(n).padStart(4, "0");
+
+      /** 顶部柔和提示气泡 */
+      function say(text, duration = 3400) {
+        clearTimeout(state.hintTimer);
+        if (!text) {
+          hintEl.classList.remove("show");
+          return;
+        }
+        hintEl.textContent = text;
+        hintEl.classList.add("show");
+        state.hintTimer = setTimeout(() => hintEl.classList.remove("show"), duration);
+      }
+
+      function setFirstPersonMode(active, location = "大厅") {
+        state.firstPerson = !!active;
+        state.firstPersonLook = {x: 0, y: 0};
+        frameEl.classList.toggle("first-person-mode", state.firstPerson);
+        firstPersonHud.hidden = !state.firstPerson;
+        fpLocation.textContent = location;
+        frameEl.style.removeProperty("--fp-look-x");
+        frameEl.style.removeProperty("--fp-look-y");
+        rooms?.setFirstPerson?.(state.firstPerson);
+      }
+
+      function updateFirstPersonLook(event) {
+        if (!state.firstPerson || state.phase !== "hall" || event.buttons > 0) return;
+        const rect = frameEl.getBoundingClientRect();
+        const nx = Math.max(-1, Math.min(1, (event.clientX - rect.left) / rect.width * 2 - 1));
+        const ny = Math.max(-1, Math.min(1, (event.clientY - rect.top) / rect.height * 2 - 1));
+        state.firstPersonLook = {x: nx, y: ny};
+        frameEl.style.setProperty("--fp-look-x", `${(nx * 22).toFixed(2)}px`);
+        frameEl.style.setProperty("--fp-look-y", `${(ny * 14).toFixed(2)}px`);
+      }
+
+      async function startFreeExplore() {
+        if (state.phase !== "cover") return;
+        ensureAudioCtx();
+        tryStartMusic(false);
+        state.phase = "hall";
+        veilEl.classList.add("off");
+        frameEl.classList.remove("cover-mode", "cinematic-mode", "cinematic-video-mode");
+        frameEl.classList.add("hall-mode");
+        await renderHallBackground();
+        if (state.phase !== "hall") return;
+        hallEl.classList.add("on");
+        buildGiftButtons();
+        refreshOverlayPositions();
+        startHearthAnimation();
+        setFirstPersonMode(true, "大厅");
+        rooms?.enterHall();
+        say("自由探索已开启：移动鼠标转向 · W/A/S/D 走向庄园各处 · E 沿右侧楼梯上二楼 · M 打开地图", 7600);
+        carillon?.welcome();
+        winterWindow?.welcome();
+      }
+
+      /** 带有限容量缓存的图片加载器，支持按优先级多候选自动回退 */
+      const imageCache = new Map();
+      // 1920×1080 解码后的单帧约占 8 MB。保持小窗口，避免浏览器频繁 GC 和内存换页。
+      const CACHE_LIMIT = 32;
+
+      function loadImageSingle(src) {
+        if (!src) return Promise.reject(new Error("empty src"));
+        const cached = imageCache.get(src);
+        if (cached) return cached;
+        const p = new Promise((resolve, reject) => {
+          const img = new Image();
+          img.decoding = "async";
+          img.onload = () => {
+            // 先完成解码再交给绘制循环，避免 drawImage 在 RAF 中同步解码造成卡顿。
+            if (typeof img.decode === "function") {
+              img.decode().catch(() => {}).then(() => resolve(img));
+            } else {
+              resolve(img);
+            }
+          };
+          img.onerror = () => {
+            imageCache.delete(src);
+            reject(new Error("failed: " + src));
+          };
+          img.src = src;
+        });
+        imageCache.set(src, p);
+        if (imageCache.size > CACHE_LIMIT) {
+          const firstKey = imageCache.keys().next().value;
+          imageCache.delete(firstKey);
+        }
+        return p;
+      }
+
+      async function loadImageFallback(candidates) {
+        for (const src of candidates) {
+          if (!src) continue;
+          try {
+            return await loadImageSingle(src);
+          } catch (_) {
+            // 静默切换下一个可用回退路径，保证零报错零黑屏
+          }
+        }
+        return null;
+      }
+
+      /** 把已解码图片安全绘制到目标 Canvas，填满 16:9 画幅并记录最近可用帧 */
+      function drawCover(ctx, canvas, img) {
+        if (!img || !img.naturalWidth) return false;
+        const cw = canvas.width;
+        const ch = canvas.height;
+        const ir = img.naturalWidth / img.naturalHeight;
+        const cr = cw / ch;
+        let dw = cw, dh = ch, dx = 0, dy = 0;
+        if (ir > cr) {
+          dw = ch * ir;
+          dx = (cw - dw) * 0.5;
+        } else {
+          dh = cw / ir;
+          dy = (ch - dh) * 0.5;
+        }
+        ctx.drawImage(img, dx, dy, dw, dh);
+        return true;
+      }
+
+      /** 绘制程序化圣诞雪夜兜底背景（极端情况所有外图都缺失时依然精致不黑屏） */
+      function drawFallbackNight(ctx, canvas) {
+        const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        g.addColorStop(0, "#0b1d3a");
+        g.addColorStop(0.55, "#193152");
+        g.addColorStop(1, "#2a1d17");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const warm = ctx.createRadialGradient(
+          canvas.width * 0.5, canvas.height * 0.68, 20,
+          canvas.width * 0.5, canvas.height * 0.68, canvas.width * 0.42
+        );
+        warm.addColorStop(0, "rgba(255, 198, 110, 0.36)");
+        warm.addColorStop(1, "rgba(255, 198, 110, 0)");
+        ctx.fillStyle = warm;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      /* =====================================================================
+         3. Web Audio 轻量级合成音效（铜铃清响 + 八音盒清音）
+         ===================================================================== */
+      let audioCtx = null;
+
+      function ensureAudioCtx() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      /** 门廊铜铃摇摆时触发温柔清脆的泛音风铃声 */
+      function playBellChime() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [1174.66, 1567.98, 2349.32];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.045 / (i + 1), now + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 1.6);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 1.7);
+        });
+      }
+
+      /** 木马八音盒打开时轻柔叮咚几声清音 */
+      function playMusicBoxArpeggio() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const scale = [783.99, 987.77, 1174.66, 1567.98, 1318.51, 1174.66];
+        scale.forEach((freq, i) => {
+          const t = now + i * 0.24;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.028, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.95);
+        });
+      }
+
+      /* =====================================================================
+         4. 背景音乐播放与状态同步
+         ===================================================================== */
+      function updateMusicUi() {
+        const btn = $("#music");
+        if (!audioEl.paused && !audioEl.ended) {
+          state.audioPlaying = true;
+          btn.textContent = "♫ 播放中";
+          btn.classList.add("active");
+        } else {
+          state.audioPlaying = false;
+          btn.textContent = "♫ 音乐";
+          btn.classList.remove("active");
+        }
+      }
+
+      function tryStartMusic(silent = false) {
+        try {
+          const p = audioEl.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              updateMusicUi();
+            }).catch(() => {
+              updateMusicUi();
+              if (!silent) say("浏览器限制了自动播放，点击右上角「♫ 音乐」即可开启《圣诞星》", 4000);
+            });
+          } else {
+            updateMusicUi();
+          }
+        } catch (_) {
+          updateMusicUi();
+        }
+      }
+
+      audioEl.addEventListener("play", updateMusicUi);
+      audioEl.addEventListener("pause", updateMusicUi);
+      audioEl.addEventListener("ended", updateMusicUi);
+
+      /* =====================================================================
+         5. 分层飘雪粒子（使用离屏柔光精灵 drawImage，视觉柔和且彻底杜绝多子路径三角伪影）
+         ===================================================================== */
+      function createGlowSprite(innerRgba, midRgba, outerRgba, size = 40) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const gctx = c.getContext("2d");
+        const half = size * 0.5;
+        const g = gctx.createRadialGradient(half, half, 0, half, half, half);
+        g.addColorStop(0, innerRgba);
+        g.addColorStop(0.45, midRgba);
+        g.addColorStop(1, outerRgba);
+        gctx.fillStyle = g;
+        gctx.fillRect(0, 0, size, size);
+        return c;
+      }
+
+      const snowSprite = createGlowSprite("rgba(255,252,244,1)", "rgba(255,248,236,0.55)", "rgba(255,248,236,0)", 32);
+      const dustSprite = createGlowSprite("rgba(255,242,202,1)", "rgba(255,220,145,0.45)", "rgba(255,215,130,0)", 32);
+      const starSprite = createGlowSprite("rgba(255,252,240,1)", "rgba(255,232,175,0.58)", "rgba(255,220,140,0)", 40);
+
+      const snowflakes = Array.from({ length: 130 }, () => ({
+        x: Math.random() * 1920,
+        y: Math.random() * 1080,
+        r: Math.random() * 3.2 + 1.4,
+        vy: Math.random() * 1.25 + 0.35,
+        vx: (Math.random() - 0.5) * 0.45,
+        phase: Math.random() * Math.PI * 2,
+        alpha: Math.random() * 0.55 + 0.30
+      }));
+
+      function startSnow() {
+        if (state.snowRaf) return;
+        let t = 0, last = performance.now();
+        function tick(now) {
+          const dt = Math.min(0.06, Math.max(0, (now - last) / 1000));
+          last = now;
+          if (frameEl.matches(".room-open,.modal-open,.letter-open,.wish-open")) {
+            state.snowRaf = requestAnimationFrame(tick);
+            return;
+          }
+          t += dt;
+          snowCtx.clearRect(0, 0, 1920, 1080);
+          // 封面与室外运镜雪量充足，进入温暖大厅后只保留极淡暖金微尘
+          const hallMode = state.phase === "hall";
+          const density = state.phase === "cover" ? 1.0 : (state.phase === "cinematic" ? 0.8 : 0.22);
+          const count = Math.floor(snowflakes.length * density);
+          const sprite = hallMode ? dustSprite : snowSprite;
+          if (hallMode) carillon?.twinkle(snowCtx, t);
+          for (let i = 0; i < count; i++) {
+            const p = snowflakes[i];
+            p.y += p.vy * dt * 60;
+            p.x += (p.vx + Math.sin(t + p.phase) * 0.35) * dt * 60;
+            if (p.y > 1088) { p.y = -8; p.x = Math.random() * 1920; }
+            if (p.x < -10) p.x = 1930;
+            if (p.x > 1930) p.x = -10;
+            if (hallMode && state.bearSeated && p.x < 341 && p.y > 632) continue;
+            snowCtx.globalAlpha = hallMode ? p.alpha * 0.36 : p.alpha;
+            const d = p.r * 2.4;
+            snowCtx.drawImage(sprite, p.x - d * 0.5, p.y - d * 0.5, d, d);
+          }
+          snowCtx.globalAlpha = 1;
+          state.snowRaf = requestAnimationFrame(tick);
+        }
+        state.snowRaf = requestAnimationFrame(tick);
+      }
+
+      /* =====================================================================
+         6. 主舞台加载：封面 -> 真实连续运镜（outside + bell + photos8/entry） -> 大厅
+         ===================================================================== */
+      /** 构建 336 帧完整连续运镜时间线（每一帧均配置可靠回退链） */
+      function buildCinematicTimeline() {
+        const list = [];
+        // 阶段 1：雪夜庄园远景推近到门廊（0000 ~ 0123）
+        for (let f = 0; f <= 123; f++) {
+          list.push({
+            id: f,
+            stage: "outside",
+            caption: f < 65 ? "雪夜里，庄园的灯火一直亮着" : "踏上温暖红毯，走向庄园大门",
+            candidates: [`../raw/outside_${pad4(f)}.png`, "../raw/outside_0000.png"]
+          });
+        }
+        // 阶段 2：门廊黄铜铃铛摇响特写（0124 ~ 0179）
+        for (let f = 124; f <= 179; f++) {
+          list.push({
+            id: f,
+            stage: "bell",
+            caption: "门廊上的铜铃轻轻响起",
+            candidates: [`../raw/bell_${pad4(f)}.png`, "../raw/outside_0123.png"]
+          });
+        }
+        // 阶段 3：推开大门、入厅亮灯、列车驶入、八张回忆相框逐一翻正（0180 ~ 0335）
+        // 优先使用新版无遮挡 photos8 序列，若某帧未生成则同帧无缝回退到 entry 序列
+        for (let f = 180; f <= 335; f++) {
+          let cap = "推开欧式大门，温暖炉火迎面而来";
+          if (f >= 218 && f < 275) cap = "圣诞树渐次点亮，礼物列车缓缓驶入";
+          else if (f >= 275) cap = "树上八个金色相框缓缓翻正，圣诞星亮起";
+          list.push({
+            id: f,
+            stage: "entry",
+            caption: cap,
+            candidates: [
+              `../raw/photos8_${pad4(f)}.png`,
+              `../raw/entry_${pad4(f)}.png`
+            ]
+          });
+        }
+        return list;
+      }
+
+      const TIMELINE = buildCinematicTimeline();
+
+      /** 加载并展示封面（永不黑屏） */
+      async function showCoverScene() {
+        drawFallbackNight(stageCtx, stageCanvas);
+        const img = await loadImageFallback([
+          "../raw/outside_0000.png",
+          "../dist/封面.png",
+          "../raw/outside_0001.png"
+        ]);
+        if (img && state.phase === "cover") {
+          drawCover(stageCtx, stageCanvas, img);
+          state.lastGoodFrame = img;
+        }
+      }
+
+      /**
+       * 动态合成大厅 3D 画面（支持任意顺序拆开五份礼物的全部 32 种组合）：
+       * 1. 基础底图：未拆礼盒的八相框大厅 raw/photos8_0335.png；
+       * 2. 每拆开一份礼物 i，从 raw/hall_empty_boxes_0335.png 精准贴合第 i 节车厢区域，使开过的礼盒从火车上真实 3D 消失；
+       * 3. 同时从 raw/hall_all_placed_0335.png 精准贴合第 i 份礼物的大厅专属摆放区域（毯子小熊、茶几热可可、壁炉台水晶球、扶手椅八音盒、地板2027新年信）！
+       */
+      async function renderHallBackground() {
+        const baseImg = await loadImageFallback([
+          "../raw/photos8_0335.png",
+          "../raw/entry_0335.png",
+          "../raw/outside_0123.png"
+        ]);
+        if (state.phase !== "hall") return;
+        if (baseImg) {
+          drawCover(stageCtx, stageCanvas, baseImg);
+          state.lastGoodFrame = baseImg;
+        } else if (state.lastGoodFrame) {
+          drawCover(stageCtx, stageCanvas, state.lastGoodFrame);
+        } else {
+          drawFallbackNight(stageCtx, stageCanvas);
+          return;
+        }
+
+        if (state.opened.size === 0) {
+          syncHallHotspotsState();
+          return;
+        }
+
+        const [emptyBoxesImg, allPlacedImg] = await Promise.all([
+          loadImageFallback(["../raw/hall_empty_boxes_0335.png"]),
+          loadImageFallback(["../raw/hall_all_placed_0335.png", "../raw/companion8_0335.png", "../raw/companion_0335.png"])
+        ]);
+
+        if (state.phase !== "hall") return;
+        // 步骤 A：擦除所有已拆封车厢上的红礼盒，露出真实 3D 空车厢与树底装饰
+        if (emptyBoxesImg) {
+          state.opened.forEach((idx) => {
+            const r = BOARD_LAYOUT.boxEraseRects[idx];
+            if (!r) return;
+            const [x0, y0, x1, y1] = r;
+            stageCtx.drawImage(emptyBoxesImg, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+          });
+        }
+
+        // 步骤 B：在大厅各专属家具位置真实摆放出每一份已经拆开的 3D 礼物
+        if (allPlacedImg) {
+          state.opened.forEach((idx) => {
+            const info = BOARD_LAYOUT.placedRects[idx];
+            if (!info) return;
+            const [x0, y0, x1, y1] = info.rect;
+            stageCtx.drawImage(allPlacedImg, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+          });
+        }
+
+        syncHallHotspotsState();
+      }
+
+      /** 同步更新车厢礼盒热区与大厅已摆放礼物热区（开过的礼盒热区消失，已摆放位置热区激活） */
+      function syncHallHotspotsState() {
+        for (let i = 0; i < 5; i++) {
+          const boxSpot = $(`#boxHotspot_${i}`);
+          const placedSpot = $(`#placedHotspot_${i}`);
+          const isOpened = state.opened.has(i);
+          if (boxSpot) boxSpot.style.display = isOpened ? "none" : "block";
+          if (placedSpot) placedSpot.style.display = isOpened ? "block" : "none";
+        }
+      }
+
+      /** 启动大厅壁炉火焰局部动画循环（利用已渲染的 board_0030..0083 裁切帧） */
+      function startHearthAnimation() {
+        stopHearthAnimation();
+        playFilm(hearthMovie, "hearth", startHearthFallback);
+      }
+      function startHearthFallback() {
+        if(window.EstateReel.compact)return; // The wide hall plate includes the hearth.
+        let idx = 30;
+        let lastTs = 0;
+        let inFlight = false;
+        let failCount = 0;
+
+        function step(ts) {
+          if (state.phase !== "hall") return;
+          if (!inFlight && ts - lastTs >= 68) {
+            lastTs = ts;
+            inFlight = true;
+            const cur = idx;
+            idx = idx >= 83 ? 30 : idx + 1;
+            loadImageSingle(`../raw/board_${pad4(cur)}.png`)
+              .then((img) => {
+                if (state.phase !== "hall") return;
+                hearthCtx.clearRect(0, 0, 300, 300);
+                hearthCtx.drawImage(img, 0, 0, 300, 300);
+                hearthCanvas.classList.add("ready");
+                failCount = 0;
+              })
+              .catch(() => {
+                failCount += 1;
+                if (failCount > 5) hearthCanvas.classList.remove("ready");
+              })
+              .finally(() => {
+                inFlight = false;
+              });
+          }
+          state.hearthRaf = requestAnimationFrame(step);
+        }
+        state.hearthRaf = requestAnimationFrame(step);
+      }
+
+      function stopHearthAnimation() {
+        stopFilm(hearthMovie);
+        if (state.hearthRaf) {
+          cancelAnimationFrame(state.hearthRaf);
+          state.hearthRaf = 0;
+        }
+        hearthCanvas.classList.remove("ready");
+      }
+
+      /** 运镜停稳后正式进入大厅交互态 */
+      let cancelCine;
+      async function enterHallInteractive() {
+        if (state.phase !== "cinematic") return;
+        cancelCine?.();
+        cancelCine = null;
+        if (state.cineRaf) {
+          cancelAnimationFrame(state.cineRaf);
+          state.cineRaf = 0;
+        }
+        cinematicVideo.pause();
+        cinematicVideo.classList.remove("playing");
+        state.phase = "hall";
+        await renderHallBackground();
+        if (state.phase !== "hall") return;
+        frameEl.classList.remove("cover-mode", "cinematic-mode", "cinematic-video-mode");
+        frameEl.classList.add("hall-mode");
+        setFirstPersonMode(false);
+        clearHangers();
+        hallEl.classList.add("on");
+        buildGiftButtons();
+        refreshOverlayPositions();
+        startHearthAnimation();
+        rooms?.enterHall();
+        say("点树上的照片，或拆一份列车上的礼物", 4100);
+        carillon?.welcome();
+        winterWindow?.welcome();
+      }
+
+      // Only used if neither AVC nor VP9 loads. Portable copies carry a
+      // small sequence of actual photographs of the 3-D camera positions.
+      async function compactArrival(){
+        const keyframes=[0,147,284,379,479,551,624,741,839];
+        let cancelled=false;
+        cancelCine=()=>cancelled=true;
+        let next;
+        const load=i=>loadImageFallback(['./winter/stills/arrival_'+i+'.webp']);
+        for(let j=0;j<keyframes.length;j++){
+          const i=keyframes[j],poster=await (next||load(i));
+          if(cancelled||state.phase!=='cinematic')return;
+          if(j+1<keyframes.length)next=load(keyframes[j+1]);
+          if(!poster)continue;
+          const ctl=TIMELINE[Math.round(i*335/839)];
+          drawCover(stageCtx,stageCanvas,poster);
+          updateHangers(i);
+          $("#cineCaption").textContent=ctl.caption;
+          $("#cineFill").style.cssText="width:"+((j+1)*100/keyframes.length)+"%;transform:none";
+          if(j===3)playBellChime();
+          await new Promise(resolve=>setTimeout(resolve,560));
+        }
+        if(!cancelled&&state.phase==='cinematic')enterHallInteractive();
+      }
+
+      /** 含原始帧的工程目录可在解码器不可用时回退到逐帧绘制。 */
+      function startCinematicSequenceFallback() {
+        $("#cineFill").style.cssText="width:0%";
+        frameEl.scrollTop = 0;
+        frameEl.scrollLeft = 0;
+        state.phase = "cinematic";
+        frameEl.classList.remove("cover-mode", "hall-mode");
+        frameEl.classList.add("cinematic-mode");
+        veilEl.classList.add("off");
+        tryStartMusic(false);
+        if(window.EstateReel.compact){compactArrival();return;}
+
+        // 原始序列为 24fps，网页端按 60fps 渲染循环并做相邻帧柔和亚帧混溶，观感丝滑无顿挫
+        const SRC_FPS = 24;
+        const total = TIMELINE.length;
+        const preloaded = new Map();
+        const PREFETCH_AHEAD = 8;
+
+        let floatPos = 0;
+        let bellRang = false;
+        let lastTime = performance.now();
+
+        function prefetchFrom(startIdx) {
+          const endIdx = Math.min(total - 1, startIdx + PREFETCH_AHEAD);
+          for (let i = startIdx; i <= endIdx; i++) {
+            if (!preloaded.has(i)) {
+              preloaded.set(i, { done: false, img: null });
+              loadImageFallback(TIMELINE[i].candidates).then((img) => {
+                preloaded.set(i, { done: true, img });
+              });
+            }
+          }
+          for (const k of preloaded.keys()) {
+            if (k < startIdx - 6) preloaded.delete(k);
+          }
+        }
+
+        prefetchFrom(0);
+
+        function tick(now) {
+          if (state.phase !== "cinematic") return;
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+
+          const curIdx = Math.min(total - 1, Math.floor(floatPos));
+          const nextIdx = Math.min(total - 1, curIdx + 1);
+          const frac = floatPos - curIdx;
+          const slotA = preloaded.get(curIdx);
+          const slotB = preloaded.get(nextIdx);
+
+          if (slotA && slotA.done) {
+            if (slotA.img) {
+              stageCtx.globalAlpha = 1;
+              drawCover(stageCtx, stageCanvas, slotA.img);
+              state.lastGoodFrame = slotA.img;
+              // 仅在同一运镜段落内进行亚帧混溶，避免跨场景硬切处重影
+              if (slotB && slotB.done && slotB.img && frac > 0.02 && TIMELINE[curIdx].stage === TIMELINE[nextIdx].stage) {
+                stageCtx.globalAlpha = frac;
+                drawCover(stageCtx, stageCanvas, slotB.img);
+                stageCtx.globalAlpha = 1;
+              }
+            }
+
+            const meta = TIMELINE[curIdx];
+            $("#cineCaption").textContent = meta.caption;
+            $("#cineFill").style.width = `${(((curIdx + 1) / total) * 100).toFixed(1)}%`;
+
+            if (meta.id >= 146 && !bellRang) {
+              bellRang = true;
+              playBellChime();
+              const flash = $("#bellFlash");
+              flash.classList.add("ring");
+              setTimeout(() => flash.classList.remove("ring"), 520);
+            }
+
+            floatPos += dt * SRC_FPS;
+            prefetchFrom(Math.floor(floatPos));
+
+            if (floatPos >= total - 0.5) {
+              enterHallInteractive();
+              return;
+            }
+          } else {
+            prefetchFrom(curIdx);
+          }
+          state.cineRaf = requestAnimationFrame(tick);
+        }
+        state.cineRaf = requestAnimationFrame(tick);
+      }
+
+      /**
+       * 60fps 硬件解码主路径。
+       * 预编码视频由浏览器的视频解码器播放，JavaScript 只更新字幕和进度条，
+       * 不再在每个 RAF 中缩放两张 1920×1080 PNG。视频不可用时自动回到 Canvas 序列。
+       */
+      function startCinematicSequence() {
+        if (state.phase !== "cover") return;
+        // Stagger the large hall decodes after the first frame is presented.
+        ["photos8_0335","hall_empty_boxes_0335","hall_all_placed_0335"].forEach((fname,i)=>{
+          setTimeout(()=>{
+            if (state.phase!=="cover") loadImageSingle("../raw/" + fname + ".png").catch(() => {});
+          },1700+i*1470);
+        });
+        ensureAudioCtx();
+        const source = cinematicVideo.querySelector("source");
+        if (!source || !source.src) {
+          startCinematicSequenceFallback();
+          return;
+        }
+
+        frameEl.scrollTop = 0;
+        frameEl.scrollLeft = 0;
+        state.phase = "cinematic";
+        frameEl.classList.remove("cover-mode", "hall-mode");
+        // 视频真正开始播放后才显示视频层，加载期间保留最后一张有效画面，杜绝黑屏。
+        frameEl.classList.add("cinematic-mode");
+        veilEl.classList.add("off");
+        tryStartMusic(false);
+
+        let settled = false;
+        let started = false;
+        let raf = 0;
+        let fallbackTimer = 0;
+        let launchTimer = 0;
+        let nextPicture = null;
+        const presentPictures = (_, videoFrame) => {
+          if (settled || state.phase !== "cinematic") return;
+          updateHangers(Math.round(videoFrame.mediaTime * 60));
+          nextPicture = cinematicVideo.requestVideoFrameCallback(presentPictures);
+        };
+
+        const cleanup = () => {
+          if (nextPicture !== null) cinematicVideo.cancelVideoFrameCallback(nextPicture);
+          nextPicture = null;
+          if (raf) cancelAnimationFrame(raf);
+          raf = 0;
+          clearTimeout(fallbackTimer);
+          clearTimeout(launchTimer);
+          cinematicVideo.removeEventListener("ended", onEnded);
+          cinematicVideo.removeEventListener("error", onError);
+          cinematicVideo.removeEventListener("loadeddata", reveal);
+        };
+
+        cancelCine = () => { settled = true; cleanup(); };
+        const fallback = () => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          cinematicVideo.pause();
+          clearHangers();
+          frameEl.classList.remove("cinematic-video-mode");
+          startCinematicSequenceFallback();
+        };
+
+        const onEnded = () => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          enterHallInteractive();
+        };
+
+        const onError = () => fallback();
+
+        const tickVideo = () => {
+          if (settled || state.phase !== "cinematic") return;
+          const duration = cinematicVideo.duration || (TIMELINE.length / 24);
+          const progress = Math.min(1, Math.max(0, cinematicVideo.currentTime / duration));
+          if (cinematicVideo.currentTime >= 11 && nextPicture === null && state.customPhotos.some(Boolean)) {
+            updateHangers(Math.floor(cinematicVideo.currentTime * 60));
+            if (cinematicVideo.requestVideoFrameCallback) nextPicture = cinematicVideo.requestVideoFrameCallback(presentPictures);
+          }
+          const frameIndex = Math.min(TIMELINE.length - 1, Math.floor(progress * TIMELINE.length));
+          const meta = TIMELINE[frameIndex];
+          if (meta && $("#cineCaption").textContent !== meta.caption) $("#cineCaption").textContent = meta.caption;
+          $("#cineFill").style.transform = "scaleX(" + progress + ")";
+          if (meta && meta.id >= 146 && !cinematicVideo.dataset.bellRang) {
+            cinematicVideo.dataset.bellRang = "1";
+            playBellChime();
+            const flash = $("#bellFlash");
+            flash.classList.add("ring");
+            setTimeout(() => flash.classList.remove("ring"), 520);
+          }
+          raf = requestAnimationFrame(tickVideo);
+        };
+
+        const begin = () => {
+          if (settled || started) return;
+          started = true;
+          $("#cineFill").style.cssText="width:100%;transform-origin:left center;transform:scaleX(0)";
+          if (cinematicVideo.currentTime) cinematicVideo.currentTime = 0;
+          const playPromise = cinematicVideo.play();
+          if (playPromise && typeof playPromise.then === "function") {
+            playPromise.then(() => {
+              if (!settled) {
+                frameEl.classList.add("cinematic-video-mode");
+                raf = requestAnimationFrame(tickVideo);
+              }
+            }).catch(fallback);
+          } else {
+            frameEl.classList.add("cinematic-video-mode");
+            raf = requestAnimationFrame(tickVideo);
+          }
+        };
+
+        // Warm the video layer behind the opening invitation. The first
+        // frame can be composited while the sheet recedes for 950 ms.
+        const reveal = () => {
+          if (!settled && cinematicVideo.readyState >= 2 && state.phase === "cinematic")
+            frameEl.classList.add("cinematic-video-mode");
+        };
+        cinematicVideo.addEventListener("ended", onEnded, { once: true });
+        cinematicVideo.addEventListener("error", onError, { once: true });
+        cinematicVideo.addEventListener("loadeddata", reveal, { once: true });
+        cinematicVideo.dataset.bellRang = "";
+        if (cinematicVideo.error) cinematicVideo.load();
+        if (cinematicVideo.currentTime) cinematicVideo.currentTime=0;
+        reveal();
+        launchTimer=setTimeout(begin,920);
+        fallbackTimer = setTimeout(() => {
+          if (cinematicVideo.readyState < 2 || !raf) fallback();
+        }, 4420);
+      }
+
+      /* =====================================================================
+         7. 3D 透视单应性变换矩阵（把本机照片精确挂到圣诞树八个金色相框里）
+         ===================================================================== */
+      /** 求解 8×8 线性方程组（高斯消元），用于计算二维四角透视单应矩阵 */
+      function solveLinear8(A, b) {
+        const n = 8;
+        const M = A.map((row, i) => [...row, b[i]]);
+        for (let i = 0; i < n; i++) {
+          let maxRow = i;
+          for (let r = i + 1; r < n; r++) {
+            if (Math.abs(M[r][i]) > Math.abs(M[maxRow][i])) maxRow = r;
+          }
+          [M[i], M[maxRow]] = [M[maxRow], M[i]];
+          const pivot = M[i][i] || 1e-12;
+          for (let c = i; c <= n; c++) M[i][c] /= pivot;
+          for (let r = 0; r < n; r++) {
+            if (r === i) continue;
+            const factor = M[r][i];
+            for (let c = i; c <= n; c++) M[r][c] -= factor * M[i][c];
+          }
+        }
+        return M.map((row) => row[n]);
+      }
+
+      /** 根据目标四边形四角像素坐标计算 CSS matrix3d 字符串 */
+      function computeQuadMatrix3d(w, h, dst) {
+        const src = [[0, 0], [w, 0], [w, h], [0, h]];
+        const A = [];
+        const b = [];
+        for (let i = 0; i < 4; i++) {
+          const [x, y] = src[i];
+          const [u, v] = dst[i];
+          A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]);
+          b.push(u);
+          A.push([0, 0, 0, x, y, 1, -v * x, -v * y]);
+          b.push(v);
+        }
+        const [a, c, tx, d, e, ty, g, f] = solveLinear8(A, b);
+        // CSS matrix3d 采用列主序 4×4 矩阵
+        const m = [
+          a, d, 0, g,
+          c, e, 0, f,
+          0, 0, 1, 0,
+          tx, ty, 0, 1
+        ];
+        return `matrix3d(${m.map((v) => Number(v.toFixed(7))).join(",")})`;
+      }
+
+      /** 初始化并动态更新大厅 8 相框热点、3D 自定义照片层与 5 礼盒热点 */
+      function initOverlayElements() {
+        overlayLayer.innerHTML = "";
+        // 8 个自定义照片透视层 + 8 个点击观赏相框热点
+        BOARD_LAYOUT.pics.forEach((quad, idx) => {
+          const slot = document.createElement("div");
+          slot.className = "custom-photo-slot";
+          slot.id = `customSlot_${idx}`;
+          const img = document.createElement("img");
+          img.alt = PHOTO_SLOTS[idx].label;
+          slot.appendChild(img);
+          overlayLayer.appendChild(slot);
+
+          const xs = quad.map((p) => p[0]);
+          const ys = quad.map((p) => p[1]);
+          const minX = Math.min(...xs), maxX = Math.max(...xs);
+          const minY = Math.min(...ys), maxY = Math.max(...ys);
+
+          const spot = document.createElement("button");
+          spot.className = "frame-hotspot";
+          spot.setAttribute("aria-label", PHOTO_SLOTS[idx].label);
+          spot.title = `点击查看 ${PHOTO_SLOTS[idx].label}`;
+          spot.style.left = `${(minX / 1920) * 100}%`;
+          spot.style.top = `${(minY / 1080) * 100}%`;
+          spot.style.width = `${((maxX - minX) / 1920) * 100}%`;
+          spot.style.height = `${((maxY - minY) / 1080) * 100}%`;
+          spot.onclick = () => openPhotoViewer(idx);
+          overlayLayer.appendChild(spot);
+        });
+
+        // 5 个火车礼盒直接点击热区（拆开后自动隐藏，与空车厢状态同步）
+        BOARD_LAYOUT.gifts.forEach((pt, idx) => {
+          const box = document.createElement("button");
+          box.className = "box-hotspot";
+          box.id = `boxHotspot_${idx}`;
+          box.style.left = `${(pt[0] / 1920) * 100}%`;
+          box.style.top = `${(pt[1] / 1080) * 100}%`;
+          box.style.width = "8.8%";
+          box.style.height = "19.5%";
+          const tag = document.createElement("span");
+          tag.className = "box-tag";
+          tag.textContent = `打开第 ${idx + 1} 份礼物`;
+          box.setAttribute("aria-label",tag.textContent);
+          box.appendChild(tag);
+          box.onclick = () => openGift(idx);
+          overlayLayer.appendChild(box);
+        });
+
+        // 5 个礼物在大厅摆放落座后的可交互热区（初始隐藏，对应礼物拆开摆放后激活，可随时重温）
+        BOARD_LAYOUT.placedRects.forEach((info, idx) => {
+          const [x0, y0, x1, y1] = info.rect;
+          const cx = (x0 + x1) * 0.5;
+          const cy = (y0 + y1) * 0.5;
+          const spot = document.createElement("button");
+          spot.className = "box-hotspot";
+          spot.id = `placedHotspot_${idx}`;
+          spot.style.display = "none";
+          spot.style.left = `${(cx / 1920) * 100}%`;
+          spot.style.top = `${(cy / 1080) * 100}%`;
+          spot.style.width = `${((x1 - x0) / 1920) * 100}%`;
+          spot.style.height = `${((y1 - y0) / 1080) * 100}%`;
+          const tag = document.createElement("span");
+          tag.className = "box-tag";
+          tag.textContent = idx === 4 ? "重读 · 2027 新年信" : `欣赏 · ${GIFTS[idx].name}`;
+          spot.appendChild(tag);
+          spot.onclick = () => (idx === 4 ? openLetterModal() : openGift(idx));
+          overlayLayer.appendChild(spot);
+        });
+
+        // 真实大厅右侧楼梯热区。自由探索模式下可直接点楼梯上二楼，地图仍保留为备用入口。
+        const stairs = document.createElement("button");
+        stairs.type = "button";
+        stairs.className = "stairs-hotspot";
+        stairs.id = "stairsHotspot";
+        stairs.setAttribute("aria-label", "沿楼梯上二楼回忆画廊");
+        stairs.title = "沿楼梯上二楼回忆画廊";
+        stairs.innerHTML = '<span class="stairs-tag">上二楼 · 回忆画廊</span>';
+        stairs.onclick = () => rooms?.open?.("upstairs");
+        overlayLayer.appendChild(stairs);
+      }
+
+      // 只在自选照片时跟踪正面。四角由 Blender 按每个吊点和镜头的真实姿态投影。
+      // 按视频的显示时间定位，暂停、跳过和解码丢帧都不会积累时差。
+      let handover = -1;
+      function clearHangers() {
+        handover = -1;
+        overlayLayer.classList.remove("following");
+        for (const slot of overlayLayer.querySelectorAll(".show-back")) slot.classList.remove("show-back");
+      }
+      function updateHangers(i) {
+        const poses = window.ESTATE_HANGERS;
+        if (!poses || state.phase !== "cinematic" || !state.customPhotos.some(Boolean)) return;
+        if (i < poses.first) {
+          if (handover >= 0) clearHangers();
+          return;
+        }
+        if (handover === i) return;
+        handover = Math.min(poses.first + poses.rows.length - 1, i);
+        overlayLayer.classList.add("following");
+        refreshOverlayPositions();
+      }
+      /** 当窗口大小变化或上传照片时，按当前实际显示像素精确重算 matrix3d */
+      function refreshOverlayPositions() {
+        const rect = frameEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const sx = rect.width / 1920;
+        const sy = rect.height / 1080;
+        const poses = window.ESTATE_HANGERS;
+        const row = handover >= 0 && poses ? poses.rows[handover - poses.first] : null;
+
+        BOARD_LAYOUT.pics.forEach((quad, idx) => {
+          const slot = $(`#customSlot_${idx}`);
+          if (!slot) return;
+          // 在 4 张模式下，把用户上传的 4 张图分别映射到前 4 个主相框；8 张模式逐槽映射
+          const url = state.photoMode === 4
+            ? (idx < 4 ? state.customPhotos[idx] : null)
+            : state.customPhotos[idx];
+          if (!url) {
+            slot.classList.remove("active");
+            return;
+          }
+          const img = slot.querySelector("img");
+          if (img.src !== url) img.src = url;
+          const length = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+          const baseW = 360;
+          const baseH = Math.round(baseW * (length(quad[0],quad[3])+length(quad[1],quad[2])) / (length(quad[0],quad[1])+length(quad[3],quad[2])));
+          slot.style.width = `${baseW}px`;
+          slot.style.height = `${baseH}px`;
+          const real = row?.[idx];
+          slot.classList.add("active");
+          slot.classList.toggle("show-back", !!row && !real);
+          if (row && !real) return;
+          const scaledQuad = real ? [0,2,4,6].map(k=>[real[k]*sx/16,real[k+1]*sy/16]) :
+            quad.map(([x, y]) => [x * sx, y * sy]);
+          slot.style.transform = computeQuadMatrix3d(baseW, baseH, scaledQuad);
+        });
+      }
+
+      window.addEventListener("resize", refreshOverlayPositions);
+
+      /** 点击树上相框弹出高清大图欣赏 */
+      const treeAlbum = window.EstateAlbum({
+        frame:frameEl, state, slots:PHOTO_SLOTS, load:loadImageFallback, films:movies,
+        stopFire:stopHearthAnimation, resumeFire:startHearthAnimation
+      });
+      function openPhotoViewer(idx) { treeAlbum.open(idx); }
+      function closePhotoViewer() { treeAlbum.close(); }
+      /* =====================================================================
+         8. 60fps 魔法星尘粒子转场 + 五份礼物全屏沉浸 3D 连续特写引擎
+         ===================================================================== */
+      let burstParticles = [];
+      let burstRings = [];
+      let burstRaf = 0;
+
+      /** 在指定 1920×1080 屏幕坐标触发 60fps 金色星尘旋涡与光环特效 */
+      function spawnMagicBurst(cx, cy, count = 110, tint = "#ffe29c") {
+        burstRings.push({ x: cx, y: cy, r: 16, maxR: 460, alpha: 0.85, color: tint });
+        const colors = [tint, "#fff7df", "#f4b95b", "#ffd78a"];
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2.4 + Math.random() * 14.5;
+          burstParticles.push({
+            x: cx + (Math.random() - 0.5) * 24,
+            y: cy + (Math.random() - 0.5) * 24,
+            px: cx,
+            py: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - Math.random() * 3.2,
+            swirl: (Math.random() - 0.5) * 0.08,
+            size: 1.5 + Math.random() * 3.4,
+            life: 1.0,
+            decay: 0.015 + Math.random() * 0.014,
+            color: colors[i % colors.length]
+          });
+        }
+        if (!burstRaf) burstRaf = requestAnimationFrame(tickMagicBurst);
+      }
+
+      function tickMagicBurst() {
+        fxBurstCtx.clearRect(0, 0, 1920, 1080);
+        fxBurstCtx.save();
+        if (state.bearSeated) {
+          fxBurstCtx.beginPath();
+          fxBurstCtx.rect(0,0,1920,1080);
+          fxBurstCtx.rect(54,626,286,338);
+          fxBurstCtx.clip("evenodd");
+        }
+        fxBurstCtx.globalCompositeOperation = "lighter";
+
+        for (let i = burstRings.length - 1; i >= 0; i--) {
+          const ring = burstRings[i];
+          ring.r += (ring.maxR - ring.r) * 0.11 + 4;
+          ring.alpha *= 0.90;
+          if (ring.alpha < 0.02) {
+            burstRings.splice(i, 1);
+            continue;
+          }
+          fxBurstCtx.strokeStyle = ring.color;
+          fxBurstCtx.globalAlpha = ring.alpha;
+          fxBurstCtx.lineWidth = 3.5 * ring.alpha;
+          fxBurstCtx.beginPath();
+          fxBurstCtx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+          fxBurstCtx.stroke();
+        }
+
+        for (let i = burstParticles.length - 1; i >= 0; i--) {
+          const p = burstParticles[i];
+          p.px = p.x;
+          p.py = p.y;
+          const nvx = p.vx * Math.cos(p.swirl) - p.vy * Math.sin(p.swirl);
+          const nvy = p.vx * Math.sin(p.swirl) + p.vy * Math.cos(p.swirl);
+          p.vx = nvx * 0.965;
+          p.vy = nvy * 0.965 + 0.09;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            burstParticles.splice(i, 1);
+            continue;
+          }
+          fxBurstCtx.globalAlpha = p.life * 0.9;
+          fxBurstCtx.strokeStyle = p.color;
+          fxBurstCtx.lineWidth = Math.max(1, p.size * p.life);
+          fxBurstCtx.lineCap = "round";
+          fxBurstCtx.beginPath();
+          fxBurstCtx.moveTo(p.px, p.py);
+          fxBurstCtx.lineTo(p.x, p.y);
+          fxBurstCtx.stroke();
+
+          // 使用柔光星尘精灵绘制亮核（零 GPU 路径撕裂伪影）
+          const d = Math.max(4, p.size * 3.8 * p.life);
+          fxBurstCtx.drawImage(starSprite, p.x - d * 0.5, p.y - d * 0.5, d, d);
+        }
+
+        fxBurstCtx.globalAlpha = 1;
+        fxBurstCtx.restore();
+        if (burstParticles.length > 0 || burstRings.length > 0) {
+          burstRaf = requestAnimationFrame(tickMagicBurst);
+        } else {
+          burstRaf = 0;
+        }
+      }
+
+      function buildGiftButtons() {
+        const bar = $("#giftbar");
+        bar.innerHTML = "";
+        const fourDone = [0, 1, 2, 3].every((k) => state.opened.has(k));
+        GIFTS.forEach((g, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "gift";
+          btn.dataset.gift = String(idx);
+          const done = state.opened.has(idx);
+          if (done) btn.classList.add("done");
+          if (idx === 4 && fourDone && !done) btn.classList.add("ready-letter");
+          btn.innerHTML = window.EstateTools.icon(done ? "check" : "gift");
+          btn.append(document.createTextNode(done ? g.name : `礼物 0${idx + 1}`));
+          btn.setAttribute("aria-label",done ? `再看一次${g.name}` : `打开第 ${idx+1} 份神秘礼物`);
+          btn.onclick = () => openGift(idx);
+          bar.appendChild(btn);
+        });
+      }
+
+      let giftVersion = 0;
+      function stopGiftAnimations() {
+        ++giftVersion;
+        if (giftMovie.readyState >= 2 && giftMovie.classList.contains("ready")) {
+          giftCtx.drawImage(giftMovie, 0, 0, 1920, 1080);
+        }
+        stopFilm(giftMovie);
+        giftMovie.style.transform = "";
+        if (state.giftRaf) { cancelAnimationFrame(state.giftRaf); state.giftRaf = 0; }
+        if (state.giftFxRaf) { cancelAnimationFrame(state.giftFxRaf); state.giftFxRaf = 0; }
+        clearTimeout(state.letterAutoTimer);
+        giftFxCtx.clearRect(0, 0, giftFxCanvas.width, giftFxCanvas.height);
+        giftCanvas.style.transform = "";
+      }
+
+      /** 启动礼物全屏 60fps 专属特效叠加：热可可真实上升消散蒸汽 / 水晶球玻璃星光 / 暖金漂浮星尘 */
+      function startGiftOverlayFx(fxType) {
+        giftFxCtx.clearRect(0, 0, 1920, 1080);
+        if (fxType === "bear" || fxType === "letter") return;
+        if (fxType === "steam") {
+          const wisps = Array.from({ length: 28 }, (_, i) => ({
+            x: 960 + (Math.random() - 0.5) * 210,
+            y: 485 - Math.random() * 280,
+            vy: 0.85 + Math.random() * 1.15,
+            r: 34 + Math.random() * 44,
+            phase: i * 0.7 + Math.random() * 3,
+            life: Math.random()
+          }));
+          let t = 0;
+          function tickSteam() {
+            t += 0.022;
+            giftFxCtx.clearRect(0, 0, 1920, 1080);
+            for (const w of wisps) {
+              w.y -= w.vy;
+              w.life += 0.005;
+              if (w.life >= 1 || w.y < 90) {
+                w.x = 960 + (Math.random() - 0.5) * 195;
+                w.y = 490 + Math.random() * 38;
+                w.life = 0;
+              }
+              const x = w.x + Math.sin(t * 1.3 + w.phase) * (24 + w.life * 40);
+              const rad = w.r * (0.78 + w.life * 1.15);
+              const alpha = Math.sin(w.life * Math.PI) * 0.25;
+              const grd = giftFxCtx.createRadialGradient(x, w.y, 4, x, w.y, rad);
+              grd.addColorStop(0, `rgba(255, 248, 236, ${alpha.toFixed(3)})`);
+              grd.addColorStop(1, "rgba(255, 248, 236, 0)");
+              giftFxCtx.fillStyle = grd;
+              giftFxCtx.beginPath();
+              giftFxCtx.arc(x, w.y, rad, 0, Math.PI * 2);
+              giftFxCtx.fill();
+            }
+            state.giftFxRaf = requestAnimationFrame(tickSteam);
+          }
+          state.giftFxRaf = requestAnimationFrame(tickSteam);
+        } else {
+          // 其余礼物统一叠加细腻暖金或冰蓝漂浮氛围星尘（60fps）
+          const isGlobe = fxType === "globe";
+          const glints = Array.from({ length: 42 }, () => ({
+            angle: Math.random() * Math.PI * 2,
+            dist: isGlobe ? (60 + Math.random() * 230) : (120 + Math.random() * 680),
+            speed: (0.003 + Math.random() * 0.006) * (Math.random() < 0.5 ? 1 : -1),
+            r: 1.5 + Math.random() * 3.0,
+            phase: Math.random() * 6.28
+          }));
+          let t = 0;
+          function tickAmbient() {
+            t += 0.025;
+            giftFxCtx.clearRect(0, 0, 1920, 1080);
+            giftFxCtx.globalCompositeOperation = "lighter";
+            for (const g of glints) {
+              g.angle += g.speed;
+              const x = 960 + Math.cos(g.angle) * g.dist;
+              const y = (isGlobe ? 465 : 500) + Math.sin(g.angle * 0.72) * g.dist * 0.62;
+              const a = (0.28 + 0.45 * Math.sin(t * 2.2 + g.phase)) * 0.78;
+              giftFxCtx.fillStyle = isGlobe
+                ? `rgba(216, 245, 255, ${a.toFixed(3)})`
+                : `rgba(255, 224, 154, ${a.toFixed(3)})`;
+              giftFxCtx.beginPath();
+              giftFxCtx.arc(x, y, g.r, 0, Math.PI * 2);
+              giftFxCtx.fill();
+            }
+            giftFxCtx.globalCompositeOperation = "source-over";
+            state.giftFxRaf = requestAnimationFrame(tickAmbient);
+          }
+          state.giftFxRaf = requestAnimationFrame(tickAmbient);
+        }
+      }
+
+      function playGiftSequence(gift, onFinished) {
+        stopGiftAnimations();
+        const version = giftVersion;
+        const isCurrent = () => version === giftVersion && state.currentGift === gift.id;
+        giftCtx.drawImage(stageCanvas, 0, 0);
+        const firstFrame = "../raw/" + gift.prefix + "_0000.png";
+        loadImageSingle(firstFrame).then(img => {
+          if (isCurrent() && !giftMovie.classList.contains("ready") && !state.giftRaf)
+            drawCover(giftCtx, giftCanvas, img);
+        }).catch(() => {});
+        startGiftOverlayFx(gift.fx);
+        playFilm(giftMovie, gift.prefix, () => {
+          if (isCurrent()) playGiftFrames(gift, onFinished, isCurrent);
+        }, () => { if (isCurrent()) onFinished?.(); });
+      }
+
+      function playGiftFrames(gift, onFinished, isCurrent) {
+        if(window.EstateReel.compact) {
+          loadImageFallback(gift.fallbacks.slice(0,1)).then(img=>{
+            if(!isCurrent())return;
+            if(img)drawCover(giftCtx,giftCanvas,img);
+            onFinished?.();
+          });
+          return;
+        }
+        const total = gift.end - gift.start + 1;
+        const srcFps = gift.fps;
+        const cache = new Map();
+        let floatPos = 0;
+        let lastTime = performance.now();
+        let consecutiveMiss = 0;
+
+        function prefetch(i) {
+          for (const k of cache.keys()) if (k < i - 2) cache.delete(k);
+          const limit = Math.min(total - 1, i + 7);
+          for (let k = i; k <= limit; k++) {
+            if (!cache.has(k)) {
+              const fn = gift.start + k;
+              cache.set(k, { done: false, img: null });
+              loadImageSingle(`../raw/${gift.prefix}_${pad4(fn)}.png`)
+                .then((img) => cache.set(k, { done: true, img }))
+                .catch(() => cache.set(k, { done: true, img: null }));
+            }
+          }
+        }
+        prefetch(0);
+
+        function step(now) {
+          if (!isCurrent()) return;
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+
+          const curIdx = Math.min(total - 1, Math.floor(floatPos));
+          const nextIdx = Math.min(total - 1, curIdx + 1);
+          const frac = floatPos - curIdx;
+          const slotA = cache.get(curIdx);
+          const slotB = cache.get(nextIdx);
+
+          if (slotA && slotA.done) {
+            if (slotA.img) {
+              giftCtx.globalAlpha = 1;
+              drawCover(giftCtx, giftCanvas, slotA.img);
+              if (slotB && slotB.done && slotB.img && frac > 0.02) {
+                giftCtx.globalAlpha = frac;
+                drawCover(giftCtx, giftCanvas, slotB.img);
+                giftCtx.globalAlpha = 1;
+              }
+              consecutiveMiss = 0;
+            } else {
+              consecutiveMiss += 1;
+              if (consecutiveMiss >= 3) {
+                loadImageFallback(gift.fallbacks).then((fb) => {
+                  if (!isCurrent()) return;
+                  if (fb) drawCover(giftCtx, giftCanvas, fb);
+                  if (onFinished) onFinished();
+                });
+                return;
+              }
+            }
+            floatPos += dt * srcFps;
+            prefetch(Math.floor(floatPos));
+            if (floatPos >= total - 0.5) {
+              if (onFinished) onFinished();
+              return;
+            }
+          } else {
+            prefetch(curIdx);
+          }
+          state.giftRaf = requestAnimationFrame(step);
+        }
+        state.giftRaf = requestAnimationFrame(step);
+      }
+
+      /** 水晶球全屏特写支持鼠标细腻视差 */
+      $("#giftStageWrap").addEventListener("mousemove", (e) => {
+        if (state.currentGift !== 2) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / r.width - 0.5;
+        const ny = (e.clientY - r.top) / r.height - 0.5;
+        giftMovie.style.transform = giftCanvas.style.transform = `scale(1.035) translate(${(-nx * 18).toFixed(1)}px, ${(-ny * 12).toFixed(1)}px)`;
+      });
+      $("#giftStageWrap").addEventListener("mouseleave", () => {
+        giftMovie.style.transform = giftCanvas.style.transform = "";
+      });
+
+      /** 以全屏魔法星尘特效打开指定礼物（绝不使用生硬弹窗） */
+      function openGift(idx) {
+        const gift = GIFTS[idx];
+        if (!gift) return;
+        frameEl.scrollTop = 0;
+        frameEl.scrollLeft = 0;
+        state.currentGift = idx;
+        state.opened.add(idx);
+
+        // 从该礼盒在大厅的真实 3D 位置迸发金色魔法星尘与光波特效
+        const pt = BOARD_LAYOUT.gifts[idx] || [960, 860];
+        const tintMap = ["#ffcf7a", "#ffe9ba", "#9ee3ff", "#ffd484", "#ffba86"];
+        if (idx === 0) {
+          if (burstRaf) cancelAnimationFrame(burstRaf);
+          burstRaf = 0;
+          burstRings.length = burstParticles.length = 0;
+          fxBurstCtx.clearRect(0, 0, 1920, 1080);
+        } else spawnMagicBurst(pt[0], pt[1], 36, tintMap[idx]);
+
+        if (idx === 0) {
+          state.bearSeated = true;
+          frameEl.classList.add("bear-present");
+        }
+        if (idx === 3) playMusicBoxArpeggio();
+
+        $("#giftBadge").textContent = gift.badge;
+        $("#giftname").textContent = gift.name;
+        $("#giftmsg").textContent = gift.msg;
+        $("#back").textContent = gift.backText;
+        $("#openLetterFromGift").style.display = idx === 4 ? "inline-block" : "none";
+
+        resultEl.classList.add("on");
+        frameEl.classList.add("modal-open");
+        buildGiftButtons();
+
+        if (idx === 4) {
+          say("第五份礼物：火漆信封正在开启，读完后记得去许愿", 4200);
+          playGiftSequence(gift, () => {
+            state.letterAutoTimer = setTimeout(() => {
+              if (state.currentGift === 4 && resultEl.classList.contains("on")) {
+                spawnMagicBurst(960, 520, 95, "#ffd990");
+                openLetterModal();
+              }
+            }, 900);
+          });
+        } else {
+          const msgMap = [
+            "红围巾小熊从礼盒里探出头来，待会儿会坐到壁炉旁的毯子上陪你",
+            "一杯热气腾腾的雪花热可可，暖雾正缓缓升起",
+            "轻轻移动鼠标，感受水晶球里那一小片海的微光视差",
+            "机械木马八音盒缓缓转动起来了"
+          ];
+          say(msgMap[idx], 3800);
+          playGiftSequence(gift);
+        }
+      }
+
+      async function closeGiftModal() {
+        const prevGift = state.currentGift;
+        state.currentGift = -1;
+        stopGiftAnimations();
+        resultEl.classList.remove("on");
+        frameEl.classList.remove("modal-open");
+        // 每次拆完礼物回到大厅，立刻让对应车厢红礼盒消失，并把拆出的 3D 礼物摆到专属位置
+        await renderHallBackground();
+        if (state.phase === "hall" && prevGift >= 0 && prevGift < BOARD_LAYOUT.placedRects.length) {
+          const info = BOARD_LAYOUT.placedRects[prevGift];
+          const [x0, y0, x1, y1] = info.rect;
+          const bPt = BOARD_LAYOUT.gifts[prevGift];
+          // 车厢空位微光 + 大厅落座位置降临星辉，清晰引导观众看到礼物去了哪里
+          if (prevGift !== 0) spawnMagicBurst(bPt[0], bPt[1] - 30, 27, "#f7ca78");
+          say(info.backMsg, 4000);
+        }
+      }
+
+      /* =====================================================================
+         9. 新年信件手札渲染与开关
+         ===================================================================== */
+      /** 将完整 19 段原文按平衡篇幅排入左右对开双页（左 8 段 + 右 11 段），一屏完整可读且零滚动条 */
+      function renderLetterBody() {
+        const left = $("#letterLeft");
+        const right = $("#letterRight");
+        left.innerHTML = "";
+        right.innerHTML = "";
+        LETTER_PARAGRAPHS.forEach((text, i) => {
+          const p = document.createElement("p");
+          p.textContent = text;
+          if (i === 0) p.className = "lead-line";
+          else if (i === 15) {
+            p.className = "strong";
+            const cut = text.indexOf("日子有盼头");
+            if (cut > 0) {
+              const phrase = document.createElement("span");
+              phrase.textContent = text.substring(cut);
+              p.replaceChildren(document.createTextNode(text.substring(0, cut)), phrase);
+            }
+          }
+          else if (i >= 17) p.className = "sign-line";
+          $("#letterBig").appendChild(p.cloneNode(true));
+          if (i < 8) left.appendChild(p);
+          else right.appendChild(p);
+        });
+      }
+
+      function readingMode(on) {
+        letterEl.classList.toggle("magnified", on);
+        $("#readingPane").hidden = !on;
+        $("#letterReader").setAttribute("aria-pressed", String(on));
+        $("#letterReader").textContent = on ? "双页全览" : "大字阅读";
+        if (on) {
+          $("#readingPane").scrollTop = 0;
+          $("#readingPane").focus({preventScroll:true});
+        }
+      }
+      $("#letterReader").onclick = () => readingMode($("#readingPane").hidden);
+      function openLetterModal() {
+        frameEl.scrollTop = 0;
+        frameEl.scrollLeft = 0;
+        clearTimeout(state.letterAutoTimer);
+        state.currentGift = -1;
+        stopGiftAnimations();
+        resultEl.classList.remove("on");
+        frameEl.classList.remove("modal-open");
+        frameEl.classList.add("letter-open", "wishready");
+        letterEl.classList.add("on");
+        $("#letterPaper").scrollTop = 0;
+        readingMode(frameEl.clientWidth < 960);
+        say("这是一封写给素未谋面的你的新年信，读完后可点击「✦ 许愿」", 4200);
+      }
+
+      async function closeLetterModal() {
+        letterEl.classList.remove("on");
+        frameEl.classList.remove("letter-open");
+        if (state.phase === "hall") {
+          await renderHallBackground();
+          const info = BOARD_LAYOUT.placedRects[4];
+          const [x0, y0, x1, y1] = info.rect;
+          spawnMagicBurst((x0 + x1) * 0.5, (y0 + y1) * 0.5, 85, "#ffe4a0");
+          say(info.backMsg, 3800);
+        }
+      }
+
+      /* =====================================================================
+         10. Blender 3D 建模庄园烟花舞台 + 60fps 互动立体烟花物理引擎
+         ===================================================================== */
+      let wishBgRaf = 0;
+      let wishBgActive = false;
+
+      /**
+       * 60fps 亚帧无缝循环播放固定机位 Blender 3D 庄园烟花序列（raw/fireworks3d_loop_0000..0095.png）：
+       * 摄影机稳稳固定在正面居中黄金机位（绝不反复晃动运镜），而庄园后方的真实 3D 光追烟花与屋顶彩光
+       * 永远鲜活连绵绽放、首尾 100% 无缝衔接；若 loop 序列尚未就绪则优雅回退至 fireworks3d 单向序列。
+       */
+      function startWish3DStage() {
+        stopWish3DStage();
+        wishBgActive = true;
+        wishBgCtx.drawImage(stageCanvas, 0, 0);
+
+        loadImageFallback([
+          "../raw/fireworks3d_loop_0000.png",
+          "../raw/fireworks3d_0000.png",
+          "../raw/outside_0000.png"
+        ]).then((img) => {
+          if (wishBgActive && img) drawCover(wishBgCtx, wishBgCanvas, img);
+        });
+
+        // 优先检测并使用 96 帧固定机位无缝周期 3D 烟花；缺省回退到 120 帧单向版
+        playFilm(wishMovie, "fireworks", () => {
+          if (wishBgActive && !window.EstateReel.compact) runWishSequence("fireworks3d_loop", 96, 24, true);
+        });
+      }
+
+      function runWishSequence(prefix, total, srcFps, seamlessLoop) {
+        if (!wishBgActive) return;
+        const cache = new Map();
+        let floatPos = 0;
+        let lastTime = performance.now();
+        let settled = false;
+
+        function prefetch(i) {
+          for (let k = 0; k < 14; k++) {
+            const idx = seamlessLoop ? ((i + k) % total) : Math.min(total - 1, i + k);
+            if (!cache.has(idx)) {
+              cache.set(idx, { done: false, img: null });
+              loadImageSingle(`../raw/${prefix}_${pad4(idx)}.png`)
+                .then((img) => cache.set(idx, { done: true, img }))
+                .catch(() => cache.set(idx, { done: true, img: null }));
+            }
+          }
+        }
+        prefetch(0);
+
+        function tickBg(now) {
+          if (!wishBgActive || settled) return;
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+
+          const curIdx = seamlessLoop ? (Math.floor(floatPos) % total) : Math.min(total - 1, Math.floor(floatPos));
+          const nextIdx = seamlessLoop ? ((curIdx + 1) % total) : Math.min(total - 1, curIdx + 1);
+          const frac = floatPos - Math.floor(floatPos);
+          const slotA = cache.get(curIdx);
+          const slotB = cache.get(nextIdx);
+          if (slotA && slotA.done) {
+            if (slotA.img) {
+              wishBgCtx.globalAlpha = 1;
+              drawCover(wishBgCtx, wishBgCanvas, slotA.img);
+              if (slotB && slotB.done && slotB.img && frac > 0.02) {
+                wishBgCtx.globalAlpha = frac;
+                drawCover(wishBgCtx, wishBgCanvas, slotB.img);
+                wishBgCtx.globalAlpha = 1;
+              }
+            }
+            if (seamlessLoop) {
+              floatPos = (floatPos + dt * srcFps) % total;
+              prefetch(Math.floor(floatPos));
+            } else {
+              floatPos += dt * srcFps;
+              if (floatPos >= total - 1) {
+                settled = true;
+                return;
+              }
+              prefetch(Math.floor(floatPos));
+            }
+          } else {
+            prefetch(curIdx);
+          }
+          wishBgRaf = requestAnimationFrame(tickBg);
+        }
+        wishBgRaf = requestAnimationFrame(tickBg);
+      }
+
+      function stopWish3DStage() {
+        stopFilm(wishMovie);
+        wishBgActive = false;
+        if (wishBgRaf) {
+          cancelAnimationFrame(wishBgRaf);
+          wishBgRaf = 0;
+        }
+      }
+
+      function startFireworksLoop() {
+        midnight ??= window.EstateShow(wishCanvas);
+        if (state.wishRaf) return;
+        function loop(now) {
+          if (!wishEl.classList.contains("on")) { state.wishRaf=0; return; }
+          midnight.paint(now/1000);
+          state.wishRaf=requestAnimationFrame(loop);
+        }
+        state.wishRaf=requestAnimationFrame(loop);
+      }
+      function stopFireworksLoop() {
+        stopWish3DStage();
+        cancelAnimationFrame(state.wishRaf);
+        state.wishRaf=0;
+        midnight?.stop();
+      }
+      async function openWishScene() {
+        frameEl.scrollTop = 0;
+        frameEl.scrollLeft = 0;
+        if (state.phase !== "hall" || wishEl.classList.contains("on")) return;
+        if (letterEl.classList.contains("on")) {
+          letterEl.classList.remove("on");
+          frameEl.classList.remove("letter-open");
+          renderHallBackground();
+        }
+        if (state.currentGift >= 0) closeGiftModal();
+        closePhotoViewer();
+        rooms?.leave();
+        $("#upload").classList.remove("on");
+        frameEl.classList.add("wish-open");
+        wishEl.classList.add("on");
+        // 全程使用 Blender 3D 建模庄园烟花舞台（不再贴任何 2D 照片背景图）
+        startWish3DStage();
+        startFireworksLoop();
+        // 无需任何手动输入，直接盛大齐射烟花并温柔浮现 2027 新年祝福
+        triggerWishClimax();
+      }
+
+      function closeWishScene() {
+        quietSky(false);
+        wishEl.classList.remove("on");
+        frameEl.classList.remove("wish-open");
+        $("#wishForm").hidden = true;
+        $("#writeWish").textContent = "写下心愿";
+        say("");
+        $("#skyWishDisplay").classList.remove("show");
+        stopFireworksLoop();
+      }
+
+      function triggerWishClimax() {
+        $("#skyWishDisplay").classList.add("show");
+        const text=$("#skyWishText").textContent;
+        midnight?.play(text===defaultWish?"":text);
+      }
+      /* =====================================================================
+         11. 本机照片替换面板（支持 8 张完整模式 & 4 张四季模式）
+         ===================================================================== */
+      // 照片夹、题笺与回忆树导出由 winter/memories.js 控制。
+
+      /* =====================================================================
+         12. 全屏与完整重播清理
+         ===================================================================== */
+      function updateFullscreenUi() {
+        const fs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        $("#fullscreen").textContent = fs ? "退出全屏" : "全屏";
+      }
+
+      function toggleFullscreen() {
+        const doc = document;
+        const el = $("#app");
+        try {
+          if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+            if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+          } else {
+            if (doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
+            else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+          }
+        } catch (_) {
+          say("当前窗口不支持全屏切换", 2400);
+        }
+      }
+
+      document.addEventListener("fullscreenchange", () => {
+        updateFullscreenUi();
+        setTimeout(refreshOverlayPositions, 120);
+      });
+      document.addEventListener("webkitfullscreenchange", () => {
+        updateFullscreenUi();
+        setTimeout(refreshOverlayPositions, 120);
+      });
+
+      /** 完整重播：清理全部动画循环、计时器、星尘粒子、小熊状态、礼物记录与愿望输入 */
+      async function restartAll() {
+        quietSky(false);
+        carillon?.reset();
+        winterWindow?.reset();
+        cancelCine?.();
+        cancelCine = null;
+        clearHangers();
+        rooms?.reset();
+        setFirstPersonMode(false);
+        say("");
+        audioEl.pause();
+        if (audioEl.readyState) audioEl.currentTime = 0;
+        $("#personalWish").value = "";
+        $("#skyWishText").textContent = defaultWish;
+        $("#wishForm").hidden = true;
+        $("#writeWish").textContent = "写下心愿";
+        if (state.cineRaf) { cancelAnimationFrame(state.cineRaf); state.cineRaf = 0; }
+        cinematicVideo.pause();
+        cinematicVideo.currentTime = 0;
+        cinematicVideo.dataset.bellRang = "";
+        if (burstRaf) { cancelAnimationFrame(burstRaf); burstRaf = 0; }
+        burstParticles = [];
+        burstRings = [];
+        fxBurstCtx.clearRect(0, 0, 1920, 1080);
+        frameEl.scrollTop = 0;
+        frameEl.scrollLeft = 0;
+        stopGiftAnimations();
+        stopHearthAnimation();
+        stopFireworksLoop();
+        clearTimeout(state.hintTimer);
+        clearTimeout(state.letterAutoTimer);
+
+        state.phase = "cover";
+        state.firstPerson = false;
+        state.opened.clear();
+        state.bearSeated = false;
+        frameEl.classList.remove("bear-present");
+        state.currentGift = -1;
+
+        $("#skyWishDisplay").classList.remove("show");
+        $("#upload").classList.remove("on");
+        closePhotoViewer();
+        resultEl.classList.remove("on");
+        letterEl.classList.remove("on");
+        wishEl.classList.remove("on");
+        hallEl.classList.remove("on");
+        veilEl.classList.remove("off");
+        $("#cineFill").style.cssText = "width:0%";
+
+        frameEl.className = "cover-mode";
+        await showCoverScene();
+        say("");
+      }
+
+      /* =====================================================================
+         13. 事件绑定与首屏初始化
+         ===================================================================== */
+      $("#exploreNow").onclick = startFreeExplore;
+      $("#enter").onclick = startCinematicSequence;
+      frameEl.addEventListener("pointermove", updateFirstPersonLook, {passive:true});
+      $("#skipCine").onclick = enterHallInteractive;
+      $("#back").onclick = closeGiftModal;
+      $("#giftReplay").onclick = () => {
+        if (state.currentGift >= 0) playGiftSequence(GIFTS[state.currentGift]);
+      };
+      $("#openLetterFromGift").onclick = openLetterModal;
+      $("#viewerClose").onclick = closePhotoViewer;
+      $("#photoViewer").onclick = (e) => { if (e.target === $("#photoViewer")) closePhotoViewer(); };
+      $("#letterclose").onclick = closeLetterModal;
+      $("#letterBack").onclick = closeLetterModal;
+      $("#letterToWish").onclick = openWishScene;
+      $("#wishbtn").onclick = openWishScene;
+      $("#wishclose").onclick = closeWishScene;
+      function quietSky(value){
+        wishEl.classList.toggle("quiet",value);
+        $("#skyWishDisplay").inert=value;
+        $("#skyToggle").textContent=value?"展开祝福":"只看烟花";
+        $("#skyToggle").setAttribute("aria-pressed",String(value));
+      }
+      $("#skyToggle").onclick=()=>quietSky(!wishEl.classList.contains("quiet"));
+      $("#wishfire").onclick = triggerWishClimax;
+      const defaultWish = $("#skyWishText").textContent;
+      $("#writeWish").onclick = () => {
+        $("#wishForm").hidden = !$("#wishForm").hidden;
+        $("#writeWish").textContent = $("#wishForm").hidden ? "写下心愿" : "收起";
+        if (!$("#wishForm").hidden) $("#personalWish").focus();
+      };
+      $("#wishForm").onsubmit = e => {
+        e.preventDefault();
+        $("#skyWishText").textContent = $("#personalWish").value.trim() || defaultWish;
+        $("#writeWish").click();
+        triggerWishClimax();
+      };
+      // 轻点夜空任意处直接朝该位置升空绽放烟花
+      wishCanvas.addEventListener("click", (e) => {
+        if (!wishEl.classList.contains("on")) return;
+        const r = wishCanvas.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / r.width) * 1920;
+        const y = Math.min(540, Math.max(110, ((e.clientY - r.top) / r.height) * 1080));
+        midnight?.salute(x,y);
+      });
+
+      $("#music").onclick = () => {
+        if (audioEl.paused) {
+          tryStartMusic(false);
+          say("《圣诞星》已开启播放", 2200);
+        } else {
+          audioEl.pause();
+          updateMusicUi();
+          say("音乐已暂停", 2000);
+        }
+      };
+
+      $("#fullscreen").onclick = toggleFullscreen;
+      $("#restart").onclick = restartAll;
+
+      const keepsake = window.EstateKeepsake?.({
+        frame:frameEl, audio:audioEl, ensureAudioCtx, defaultWish, state, say,
+        notes:()=>rooms?.notes()||[],
+        suspend(){ if(wishEl.classList.contains("on"))stopFireworksLoop() },
+        resume(){ if(wishEl.classList.contains("on")){startWish3DStage();startFireworksLoop();triggerWishClimax()} }
+      });
+      $("#skyGlobe").hidden=!keepsake;
+      $("#skyGlobe").onclick=()=>keepsake?.open();
+      const rooms = window.PawlightRooms?.({
+        frame: frameEl, state, audio: audioEl, ensureAudioCtx, say, openWishScene, keepsake,
+        openWindow:()=>winterWindow?.open(),
+        openAlbum: idx => treeAlbum.open(idx ?? 0),
+        openLetter: openLetterModal,
+        startHearthAnimation, stopHearthAnimation, toggleFullscreen,
+        photoAt: i => state.photoMode === 4 && i >= 4 ? null : state.customPhotos[i],
+        photoNames: PHOTO_SLOTS.map(p => p.label.split(" · ").at(-1))
+      });
+      // 首屏启动
+      renderLetterBody();
+      initOverlayElements();
+      const winterWindow = window.EstateWindow?.({
+        frame:frameEl, overlay:overlayLayer, state, say, startHearthAnimation, stopHearthAnimation
+      });
+      const carillon = window.EstateClock?.({
+        frame:frameEl, overlay:overlayLayer, ensureAudioCtx, state, audio:audioEl, say,
+        startHearthAnimation, stopHearthAnimation, notes:()=>rooms?.notes()||[],
+        fireworks(text) {
+          $("#personalWish").value = text;
+          $("#skyWishText").textContent = text || defaultWish;
+          openWishScene();
+        }
+      });
+      const syncFocus = () => {
+        const hall = state.phase === "hall";
+        const busy = frameEl.matches(".modal-open,.letter-open,.wish-open,.room-open");
+        overlayLayer.inert = hallEl.inert = !hall || busy;
+        veilEl.inert = state.phase !== "cover";
+        $("#cinematicBar").inert = state.phase !== "cinematic";
+        $("#top").inert = busy;
+      };
+      new MutationObserver(syncFocus).observe(frameEl, {attributes:true, attributeFilter:["class"]});
+      syncFocus();
+      window.addEventListener("keydown", e => {
+        if (e.key !== "Escape" || e.defaultPrevented || frameEl.matches(".room-open,.printing,.in-globe")) return;
+        if ($("#upload").classList.contains("on")) $("#uploadClose").click();
+        else if (wishEl.classList.contains("on")) wishEl.classList.contains("quiet") ? quietSky(false) : $("#wishForm").hidden ? closeWishScene() : $("#writeWish").click();
+        else if (letterEl.classList.contains("on")) $("#readingPane").hidden ? closeLetterModal() : readingMode(false);
+        else if (state.currentGift >= 0) closeGiftModal();
+        else if ($("#photoViewer").classList.contains("on")) closePhotoViewer();
+        else if (state.phase === "cinematic") enterHallInteractive();
+      });
+      window.EstateMemories({state,slots:PHOTO_SLOTS,layout:BOARD_LAYOUT,solve:solveLinear8,refresh:refreshOverlayPositions});
+      startSnow();
+      showCoverScene();
+    })();
+  </script>
+</body>
+</html>
+

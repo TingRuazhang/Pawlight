@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>圣诞庄园 · 星夜放映厅</title>
+<style>
+@font-face{font-family:Estate;src:url("/*FONT*/") format("woff2");font-weight:200 900;font-display:swap}
+*{box-sizing:border-box}
+:root{--gold:#e5c181;--line:#cba26263;--ink:#ffefd0;--rose:#922632;--serif:'Estate','Noto Serif SC','Songti SC',SimSun,serif;--latin:Georgia,'Times New Roman',serif}
+html{background:#07171d}
+body{margin:0;color:var(--ink);font:500 16px/1.45 var(--serif);background:radial-gradient(ellipse at 68% 0%,#15403f99,transparent 58%),radial-gradient(ellipse at 24% 72%,#0e333bbe,#071820 63%,#06121c);min-height:100vh;min-height:100dvh;display:grid;place-items:center}
+body:before{content:'';position:fixed;inset:0;pointer-events:none;opacity:.34;background:radial-gradient(circle at 27px 19px,#f9f0c899 0 .7px,transparent 1.5px) 0 0/193px 137px,radial-gradient(circle at 106px 34px,#e6d39e77 0 .85px,transparent 1.35px) 0 0/121px 109px,radial-gradient(circle at 113px 3px,#c3e9f155 0 .65px,transparent 1.3px) 0 0/147px 71px}
+[hidden]{display:none!important}
+a,button{display:inline-flex;align-items:center;justify-content:center;gap:.55em;font:inherit;letter-spacing:.04em;text-decoration:none;color:inherit;background:none;border:0;padding:0;cursor:pointer;transition:background .22s,color .22s,border-color .22s}
+a:focus-visible,button:focus-visible,video:focus-visible{outline:2px solid #fbd386;outline-offset:3px}
+svg{display:block;width:1.13em;height:1.13em;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button svg,a svg{color:var(--gold)}
+h1,h2,p{margin:0}
+.sheet{position:relative;container-type:inline-size;width:min(93vw,160vh,1860px);max-width:100%;margin:auto}
+header,.brand,.links,.index,.watch,.bar,.coveraside,.switch,.collection,.pagefooter,.folio__info,.folio__ctrl{display:flex;align-items:center}
+header{height:6.25cqw;justify-content:space-between}
+.brand{gap:1.15cqw;line-height:1.2}
+.brand svg{height:3.85cqw;width:3.85cqw;color:#fbda9b;stroke-width:1.6}
+h1{font-size:1.92cqw;font-weight:600;letter-spacing:.22em;text-shadow:0 3px 8px #0005}
+.brand small{display:block;color:var(--gold);font:normal .68cqw/1.3 var(--latin);letter-spacing:.32em;margin-top:.38cqw}
+.brand em{margin-left:.36cqw;border-left:1px solid var(--line);font-size:1.23cqw;letter-spacing:.19em;font-style:normal;padding:.5em 0 .5em 1.48em;color:#e0d6b7}
+.links{gap:1.75cqw;font-size:1.02cqw}
+#zip{color:#e0d6b7}
+#zip:hover,#cleanLink:hover,.edition button:hover{color:#fff3bf}
+.gold{border:1px solid #d5ab69;padding:.68em 1.29em;letter-spacing:.095em;border-radius:3px;color:#ffefcf;background:linear-gradient(170deg,#a53641,#711828);box-shadow:inset 0 0 0 2px #551521,inset 0 0 0 3px #efc4834a,0 5px 16px #04191bab}
+.gold:hover{background:#b84950;border-color:#ffe097}
+main{align-items:stretch;display:grid;grid-template-columns:2.53fr 1fr;gap:1.95cqw}
+.screen{position:relative;aspect-ratio:16/9;align-self:start;min-width:0;background:#0f2730;box-shadow:0 1.62cqw 2.78cqw #0209118a,0 0 0 1px #d4ae6ca6;isolation:isolate;overflow:hidden;border-radius:.28cqw}
+video,.preview,.preview img,.movieError{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.preview{display:flex;align-items:end;justify-content:start;isolation:isolate;color:#fff4d8}
+.preview img{z-index:-2}
+.preview:before{position:absolute;inset:50% 0 0;background:linear-gradient(0deg,#03131ef0,transparent 100%);content:'';z-index:-1}
+.preview:hover .disc{background:#a53436d9;border-color:#ffebc4;transform:scale(1.05)}
+.preview:focus-visible{outline-offset:-4px}
+.watch{gap:1.55cqw;margin:0 0 2.43cqw 2.78cqw;text-align:left}
+.disc{width:4.11cqw;height:4.11cqw;border:1px solid #ffdea3dd;box-shadow:0 0 0 .21cqw #ffdfa644,0 .3cqw 1cqw #040f16b0;background:#6c1f2cdb;border-radius:100%;display:grid;place-items:center;transition:.24s}
+.disc svg{color:#fff2c8;width:1.7cqw;height:1.7cqw;margin-left:.23cqw;fill:currentColor}
+.watch b{font-size:2.15cqw;letter-spacing:.14em;line-height:1.1;font-weight:600;text-shadow:0 1px 5px #031218}
+.watch small{display:block;font:normal .86cqw var(--latin);letter-spacing:.18em;color:#f6dca5;margin-top:.5cqw}
+.coveraside{position:absolute;right:2.45cqw;bottom:2.73cqw;font-size:1.05cqw;letter-spacing:.12em;text-shadow:0 2px 6px #051c23}
+.movieError{display:grid;place-content:center;background:#05202d;color:var(--ink);font-size:1.2cqw;gap:1em;text-align:center;padding:1em}
+.movieError a{color:var(--gold);text-decoration:underline}
+aside{min-width:0;display:grid;grid-template-rows:auto 1fr auto;row-gap:.1cqw}
+.index{justify-content:space-between;border-top:2px solid var(--line);border-bottom:1px solid var(--line);height:3.25cqw}
+.index h2{color:#f4dfb4;font-weight:550;font-size:1.1cqw;letter-spacing:.25em}
+.index small,.pagefooter span{font:.77cqw var(--latin);letter-spacing:.24em;color:#e3c991c4}
+#titles{display:grid;align-content:space-evenly;min-height:0;gap:.4cqw;padding:.7cqw 0}
+#titles button{width:100%;gap:1.18cqw;justify-content:flex-start;position:relative;text-align:left;padding:.6cqw .67cqw;border:1px solid transparent;border-radius:3px}
+#titles button[aria-pressed=true]{background:linear-gradient(95deg,#76412942,#ba7e3140);border-color:#e4bd7b82}
+#titles button:hover{background-color:#f5dd9d0d;border-color:#d6b17191}
+.reel{position:relative;width:9.57cqw;aspect-ratio:16/9;display:block;flex:none;box-shadow:0 0 0 1px #010f15a0;overflow:hidden;border-radius:2px}
+.reel img,.postage img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.reel small{position:absolute;bottom:.22cqw;right:.22cqw;font:.78cqw/1.32 var(--latin);letter-spacing:.07em;color:#fff0d6;border-radius:2px;background:#011218d9;padding:0 .29em}
+.reelCopy{display:block;min-width:0}
+.reelCopy b{font-size:1.33cqw;letter-spacing:.105em;font-weight:600}
+.reelCopy span{display:block;margin-top:.49cqw;font-size:.88cqw;white-space:nowrap;letter-spacing:.02em;color:#e1dcbecc}
+.edition{display:grid;grid-template-columns:1fr auto;gap:.62cqw;align-items:center;min-height:3.07cqw;border-top:1px solid var(--line);color:#cdb489;font-size:.91cqw}
+.edition a{justify-self:start}
+.edition button{font-size:.92cqw;border:1px solid #d6b16b78;padding:.33em .72em;border-radius:3px}
+.edition button[aria-pressed=true]{border-color:#f0d7a2;background:#ba7e3130;color:#ffefcc}
+.bar{margin:.44cqw 0 .94cqw;gap:1.38cqw;height:3.13cqw;font-size:.91cqw;white-space:nowrap}
+.bar .eyebrow{display:flex;align-items:center;gap:.71em;color:var(--gold)}
+#chapters{display:flex;align-items:center;gap:.26cqw;overflow:auto;scrollbar-width:none;flex:1}
+#chapters button{letter-spacing:.055em;font-size:.95cqw;color:#dddec9d4;padding:.33em .81em;border-radius:3px}
+#chapters button:hover,#chapters button.current{background:#e2c47b1a;color:#ffdc95}
+#chapters button.current:before{content:'';width:.34em;height:.34em;transform:rotate(45deg);background:var(--gold)}
+.song{color:#e0c999;display:flex;align-items:center;gap:.53em;letter-spacing:.1em}
+.collection{gap:1.04cqw;border-top:1px solid var(--line);padding-top:1.33cqw}
+.postage{flex:1;min-width:0;display:flex;align-items:center;justify-content:start;text-align:left;border:1px solid #cfa96266;box-shadow:inset 0 0 0 3px #082126,inset 0 0 0 4px #d1b47629;background:linear-gradient(117deg,#25403875,#12353cb8);gap:1.21cqw;position:relative;padding:.74cqw 1.24cqw .74cqw .86cqw;border-radius:3px}
+.postage:hover{border-color:var(--gold);background-color:#759a7e23}
+.postage .picture{position:relative;display:block;flex:none;width:7.85cqw;aspect-ratio:16/9;outline:1px solid #e8cb89a2;outline-offset:1px}
+.collection .postage{gap:.886cqw;padding-inline:.83cqw}
+.postage b{color:#fff1d2;display:block;font-size:1.26cqw;letter-spacing:.12em;font-weight:580}
+.postage small{display:block;font-size:.86cqw;color:#e1d5b9ce;margin-top:.28cqw;letter-spacing:.06em}
+.postage svg{margin-left:auto;width:1.36cqw;height:1.36cqw;opacity:.85}
+.pagefooter{height:2.7cqw;justify-content:space-between;letter-spacing:.2em;color:#d4be91af;font-size:.79cqw}
+.pagefooter p:before{content:'✦';display:inline-block;margin-right:.65em}
+dialog{background:radial-gradient(ellipse at 45% 68%,#15373c,#07151eea 79%);color:var(--ink);border:1px solid var(--line);padding:0;max-width:98vw;max-height:98dvh;overflow:hidden;border-radius:4px;box-shadow:0 2vw 5vw #010d14ba;width:min(94vw,153vh)}
+dialog::backdrop{background:#020a10e8}
+.folio__info,.folio__ctrl{height:6dvh;min-height:38px;justify-content:space-between;padding:0 1.2em;line-height:1.35;font-size:clamp(12px,1.52vh,22px)}
+.folio__info{gap:1em}
+.folio__info b{font-weight:500;letter-spacing:.12em;margin-right:auto}
+.folio__info span,.folio__ctrl a{color:var(--gold)}
+.folio__ctrl button,.folio__info button{padding:.35em}
+.folio__ctrl button:disabled{opacity:.42}
+#printView{max-height:calc(96dvh - max(80px,12dvh));display:block;max-width:100%;width:100%;aspect-ratio:16/9;object-fit:contain;touch-action:pan-y}
+@media(min-aspect-ratio:5/4){
+ #titles:has(button:nth-child(5)){padding:.38cqw 0;gap:.22cqw}
+ #titles:has(button:nth-child(5)) button{padding:.41cqw .67cqw;gap:1.04cqw}
+ #titles:has(button:nth-child(5)) .reel{width:8.61cqw}
+}
+@media(max-aspect-ratio:5/4){
+ .sheet{width:min(92vw,920px);margin:0 auto}
+ header{height:12cqw}.brand svg{width:6.25cqw;height:6.25cqw}
+ h1{font-size:3.43cqw}.brand small{font-size:1.02cqw}.brand em{font-size:2.1cqw;padding:.35em 0 .35em 1.1em}
+ .links{font-size:1.92cqw}#zip{display:none}
+ main{display:contents}.sheet{display:flex;flex-direction:column}
+ .screen{width:100%}.watch b{font-size:3.25cqw}.watch small{font-size:1.46cqw}.disc{width:6cqw;height:6cqw}.disc svg{width:2.62cqw;height:2.62cqw}
+ .coveraside{font-size:1.75cqw}
+ aside{order:2}.collection{order:3}footer.pagefooter{order:4;height:6cqw;font-size:1.6cqw}.pagefooter span{font-size:1.2cqw}
+ .bar{order:1;font-size:2cqw;height:6.4cqw;gap:2.2cqw;margin:.42cqw 0 .64cqw}
+ .index{height:6cqw}.index h2{font-size:2.3cqw}.index small{font-size:1.47cqw}
+ #chapters button{font-size:2cqw}#titles{grid-template-columns:1fr 1fr;gap:.65cqw;padding:1.17cqw 0}
+ #titles button{gap:1.55cqw;padding:1.09cqw}.reel{width:18cqw}.reel small{font-size:1.61cqw}
+ #titles button:first-child:nth-last-child(odd){grid-column:span 2}
+ .reelCopy b{font-size:2.45cqw}.reelCopy span{font-size:1.55cqw;white-space:normal;margin-top:.62cqw}
+ .edition{height:6.6cqw;font-size:1.99cqw}.edition button{font-size:2cqw}.postage{flex-direction:column;align-items:start;gap:1.24cqw;padding:1.45cqw}
+ .postage .picture{width:100%}.postage b{font-size:2.29cqw}.postage small{font-size:1.62cqw}.postage svg{display:none}
+}
+@media(max-width:600px){
+ .collection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .collection .postage{padding:1.35cqw 1.47cqw;align-items:center}
+ header{height:16cqw}.brand small{display:none}.brand em{font-size:2.45cqw}.brand svg{width:8cqw;height:8cqw}h1{font-size:3.9cqw}
+ .links{font-size:2.51cqw}.gold{padding:.78em .88em}
+ .watch{gap:2.36cqw;margin:0 0 3.91cqw 3.6cqw}.watch b{font-size:4.6cqw}.watch small{font-size:2.12cqw}
+ .disc{width:9cqw;height:9cqw}.disc svg{width:3.8cqw;height:3.8cqw}.coveraside{display:none}
+ .bar{height:10cqw;font-size:2.64cqw}.song{display:none}#chapters button{font-size:2.68cqw}
+ .index{height:9cqw}.index h2{font-size:3cqw}.index small{font-size:2.1cqw}
+ .reelCopy b{font-size:3cqw}.reelCopy span{font-size:2.34cqw;line-height:1.38}.reel{width:19.19cqw}.reel small{font-size:2.34cqw}
+ #titles{gap:2cqw 1cqw;padding:2.75cqw 0}.edition{height:11cqw;font-size:2.87cqw}.edition button{font-size:2.6cqw}
+ .collection{padding-top:3cqw;gap:1.2cqw}.postage{padding:1.86cqw 1.48cqw}.postage b{font-size:2.85cqw}.postage small{font-size:2.29cqw}
+ footer.pagefooter{height:10cqw;font-size:2.4cqw}.pagefooter span{font-size:1.65cqw}.folio__info,.folio__ctrl{padding:0 1em;gap:.15em}
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+<header>
+  <div class="brand">
+    <svg viewBox="-35 -35 70 70" aria-hidden="true">
+      <g id="branch"><path d="M0-32V-12L6-8 0-5-6-8 0-12M-6-27 0-21 6-27M-8-20 0-13 8-20"/><circle cy="-32" r="1.7"/></g>
+      <use href="#branch" transform="rotate(60)"/><use href="#branch" transform="rotate(120)"/><use href="#branch" transform="rotate(180)"/><use href="#branch" transform="rotate(240)"/><use href="#branch" transform="rotate(300)"/>
+      <circle r="3.1" fill="currentColor"/><circle r="29" stroke-width=".6" stroke-dasharray="2.4 3.65"/>
+    </svg>
+    <div><h1>圣诞庄园</h1><small>THE WINTER ESTATE</small></div>
+    <em>星夜放映厅</em>
+  </div>
+  <nav class="links" aria-label="互动庄园"><a id="zip" download hidden>保存离线包</a><a id="enter" class="gold">进入互动庄园</a></nav>
+</header>
+<main>
+  <div class="screen" id="screen">
+    <video id="film" playsinline preload="none"></video>
+    <button class="preview" id="play" aria-label="播放影片">
+      <img alt="" id="still">
+      <span class="watch">
+        <span class="disc"><svg viewBox="0 0 24 24"><path d="M6 3.4 21 12 6 20.6Z"/></svg></span>
+        <span><b id="filmName"></b><small id="running"></small></span>
+      </span>
+      <span class="coveraside">写给素未谋面的你</span>
+    </button>
+    <div class="movieError" hidden role="alert">当前窗口未能播放，试试用本地播放器打开。<a id="outside">打开这部影片</a></div>
+  </div>
+  <aside>
+    <div class="index"><h2>今夜放映</h2><small>WINTER &nbsp; / &nbsp; 2027</small></div>
+    <nav id="titles" aria-label="选择电影"></nav>
+    <div class="edition">
+      <a id="openMp4">打开原片</a>
+      <button id="clean" aria-pressed="false" hidden>切换无字幕版</button>
+    </div>
+  </aside>
+</main>
+<div class="bar">
+  <span class="eyebrow"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 19h16M4 8v8h16V8H4m5 0v8m6-8v8"/></svg>章节</span>
+  <nav id="chapters" aria-label="跳到影片章节"></nav>
+  <span class="song"><svg viewBox="0 0 24 24"><path d="M8 18V6L21 3v13M8 9l13-3"/><ellipse cx="5" cy="18" rx="3.2" ry="2.5"/><ellipse cx="18" cy="16" rx="3.2" ry="2.5"/></svg>圣诞星 · 周杰伦</span>
+</div>
+<nav class="collection" aria-label="带走一份纪念"></nav>
+<footer class="pagefooter"><p>愿你我皆是这人间的幸运儿。</p><span>DECEMBER &nbsp; 2026 &nbsp; — &nbsp; 2027</span></footer>
+</div>
+<dialog id="folio" aria-label="来信与纪念图">
+  <div class="folio__info"><span id="printNum"></span><b id="printName"></b><button id="dismiss" aria-label="关闭纪念图">关闭</button></div>
+  <img id="printView" alt="">
+  <div class="folio__ctrl"><button id="before">上一张</button><a id="fullPrint" target="_blank" rel="noopener">打开大图</a><button id="keep">保存原图</button><button id="after">下一张</button></div>
+</dialog>
+<script>
+(()=>{
+'use strict';
+const data=/*PROGRAMME*/null;
+const q=s=>document.querySelector(s),film=q('#film'),start=q('#play'),gallery=q('#folio'),clean=q('#clean');
+const arrows={save:'M12 2V16M6 10l6 6 6-6M3 16v5h18v-5',next:'M4 12h16m-6-6 6 6-6 6',open:'M10 5H4v15h15v-6M10 14 20 4M13 4h7v7',
+  image:'M3 5h18v14H3ZM4 17l5-6 4 4 3-3 5 5M16 8v1',home:'M2 21H22M5 21V8L12 3l7 5v13M9 21V12a3 3 0 0 1 6 0v9m-3-14v1'};
+function icon(key){return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${arrows[key]}"/></svg>`}
+const elem=(tag,cls)=>{const a=document.createElement(tag);if(cls)a.className=cls;return a};
+const list=data.clips;
+const initial=Math.max(0,list.findIndex(v=>v.key===location.hash.slice(1)));
+let active=-1,variant=false,stamp=0,broken=false,part=-1;
+// Match the measured programme levels to -13.8 LUFS on first play.
+// An explicit change to the player's own slider survives all later cuts.
+const gainTrim={full:3.2,short:1.1,lights:.1,midnight:.2,parcel:.7};
+let autoLevel=1;
+function balance(key){
+  if(autoLevel==null)return;
+  if(Math.abs(film.volume-autoLevel)>.001){autoLevel=null;return}
+  try{
+    film.volume=10**(-(gainTrim[key]||0)/20);
+    autoLevel=film.volume;
+  }catch{autoLevel=null}
+}
+q('#enter').href=data.estate;q('#enter').insertAdjacentHTML('beforeend',icon('next'));
+if(data.zip){q('#zip').hidden=false;q('#zip').href=data.zip;q('#zip').insertAdjacentHTML('afterbegin',icon('save'))}
+q('#openMp4').insertAdjacentHTML('afterbegin',icon('open'));q('#keep').insertAdjacentHTML('afterbegin',icon('save'));
+const films=list.map((item,k)=>{
+  const b=elem('button');b.type='button';
+  b.innerHTML=`<span class="reel"><img alt=""><small>${item.time}</small></span>
+    <span class="reelCopy"><b>${item.title}</b><span>${item.note}</span></span>`;
+  b.querySelector('img').src=item.poster;
+  b.title='播放'+item.title;b.setAttribute('aria-label','播放'+item.title);
+  b.onclick=()=>load(k,true);q('#titles').append(b);return b;
+});
+function highlight(){
+  const item=list[active];if(!item)return;
+  const n=item.chapters.findLastIndex(([t])=>film.currentTime>=t-.016);
+  if(n===part)return;
+  part=n;
+  Array.from(q('#chapters').children).forEach((el,k)=>{
+    el.classList.toggle('current',k===n);
+    if(k===n){el.setAttribute('aria-current','true');if(film.currentTime>0)el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
+    else el.removeAttribute('aria-current');
+  });
+}
+function fail(){
+  broken=true;film.controls=false;start.hidden=true;q('.movieError').hidden=false;
+}
+function play(){
+  const ticket=stamp;
+  film.play().catch(e=>{if(ticket===stamp&&e.name!=='AbortError'){
+    if(e.name==='NotAllowedError'){start.hidden=false;return}
+    fail();
+  }});
+}
+function seek(t){
+  if(!film.readyState){
+    const tick=stamp;
+    film.addEventListener('loadedmetadata',()=>{if(stamp===tick)film.currentTime=t},{once:true});
+  }else film.currentTime=t;
+}
+function load(k,run=false,alternate=false,at=0){
+  const item=list[k];++stamp;film.pause();
+  balance(item.key);
+  active=k;variant=!!(alternate&&item.key==='full'&&data.clean);
+  const src=variant?data.clean:item.src;
+  broken=false;q('.movieError').hidden=true;
+  const title=item.title+(variant?' · 无字幕':'');
+  film.setAttribute('aria-label',title);q('#filmName').textContent=title;
+  q('#running').textContent=item.time+'   /   1080 P   ·   60 FPS';
+  start.setAttribute('aria-label','开始播放'+title);q('#still').src=item.poster;
+  start.hidden=false;film.controls=false;
+  film.poster=item.poster;film.preload=at?'auto':'none';film.src=src;
+  q('#openMp4').href=src;q('#outside').href=src;
+  if(at>0){seek(at);start.hidden=true;film.controls=true}
+  clean.hidden=!(data.clean&&item.key==='full');
+  clean.textContent=variant?'切换有字幕版':'切换无字幕版';clean.setAttribute('aria-pressed',String(variant));
+  films.forEach((v,i)=>v.setAttribute('aria-pressed',String(k===i)));
+  const shelf=q('#chapters');shelf.replaceChildren();part=-1;
+  for(const [t,name] of item.chapters){
+    const b=elem('button');b.type='button';b.textContent=name;
+    b.title=String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
+    b.onclick=()=>{seek(t);play()};shelf.append(b);
+  }
+  shelf.scrollLeft=0;highlight();
+  if(run)play();
+}
+film.onplaying=()=>{start.hidden=true;film.controls=true;q('.movieError').hidden=true};
+film.onended=()=>{start.hidden=false;film.controls=false};
+film.ontimeupdate=highlight;film.onseeked=highlight;
+film.onerror=()=>{if(film.error)fail()};
+clean.onclick=()=>load(active,!film.paused,!variant,film.currentTime);
+start.onclick=play;
+load(initial);
+let number=0,photoJob=0;
+function print(i){
+  if(i<0||i>=data.prints.length)return;
+  number=i;
+  const [name,src]=data.prints[i],tick=++photoJob,img=new Image();
+  img.onload=()=>{
+    if(tick!==photoJob)return;
+    q('#printName').textContent=name;q('#printView').src=img.src;q('#printView').alt=name;
+    q('#printNum').textContent=String(i+1).padStart(2,'0')+' / '+String(data.prints.length).padStart(2,'0');
+    q('#fullPrint').href=src;
+    q('#before').disabled=i===0;q('#after').disabled=i+1===data.prints.length;
+    if(!gallery.open){film.pause();gallery.showModal();q('#dismiss').focus()}
+  };
+  img.src=src;
+}
+for(const [title,subtitle,href,thumb] of data.extras){
+  const itm=elem(href?'a':'button','postage');
+  if(href)itm.href=href;else itm.onclick=()=>print(0);
+  itm.innerHTML=`<span class="picture"><img alt=""></span><span><b>${title}</b><small>${subtitle}</small></span>${icon(href?'open':'image')}`;
+  itm.querySelector('img').src=thumb;q('.collection').append(itm);
+}
+gallery.onclose=()=>{photoJob++};
+q('#keep').onclick=()=>{
+  const [name,src,file]=data.prints[number],btn=q('#keep'),source=document.createElement('script');
+  const reset=()=>{
+    source.remove();delete window.ESTATE_ORIGINAL;
+    btn.disabled=false;btn.innerHTML=icon('save')+' 保存原图';
+  };
+  btn.disabled=true;btn.textContent='准备中…';
+  source.onload=()=>{
+    try{
+      const base=window.ESTATE_ORIGINAL,bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(base):Uint8Array.from(atob(base),c=>c.charCodeAt(0));
+      const url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
+      const link=document.createElement('a');link.href=url;link.download=name+'.png';
+      gallery.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),28000);
+    }catch(_){q('#printName').textContent='请点「打开大图」，再另存图片。'}
+    finally{reset()}
+  };
+  source.onerror=()=>{q('#printName').textContent='请点「打开大图」，再另存图片。';reset()};
+  source.src=file;document.head.append(source);
+};
+q('#before').onclick=()=>print(number-1);q('#after').onclick=()=>print(number+1);
+q('#dismiss').onclick=()=>gallery.close();
+let touch;
+q('#printView').onpointerdown=e=>{touch=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)};
+q('#printView').onpointerup=e=>{if(Math.abs(touch-e.clientX)>39)print(number+(touch>e.clientX?1:-1))};
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.defaultPrevented)return;
+  if(gallery.open){
+    if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();print(number+(e.key==='ArrowRight'?1:-1))}
+    return;
+  }
+  if(e.target===film)return;
+  if(/^[1-4]$/.test(e.key)&&Number(e.key)<=list.length){e.preventDefault();load(Number(e.key)-1,true)}
+  else if(e.key===' '&&!e.target.closest('button,a')){e.preventDefault();film.paused?play():film.pause()}
+  else if(e.key.toLowerCase()==='f'&&!broken){
+    if(!document.fullscreenElement){if(start.hidden===false)play();film.requestFullscreen?.().catch(()=>{})}
+    else document.exitFullscreen().catch(()=>{});
+  }
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!film.paused)film.pause()});
+})();
+</script>
+</body>
+</html>

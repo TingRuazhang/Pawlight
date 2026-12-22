@@ -1,0 +1,75 @@
+/* Warm room side of the glass. The drawing occupies the unobstructed pane. */
+#frame .atlas-extras{position:absolute;display:flex;align-items:center;gap:.56em;top:4.15%;left:2.9%;z-index:3}
+#frame .atlas-extras #route-palace{position:relative;inset:auto;font-size:inherit}
+#frame .atlas-head h2{width:max-content;max-width:100%;margin-inline:auto}
+#frame .atlas-head{pointer-events:none}
+#frame #route-window{color:#fff3d4;background:linear-gradient(145deg,#244963,#112841);border-color:#dbbe89b3}
+#frame #route-window:hover{background:#365873}
+#overlayLayer #windowSeat{top:14.6%;left:63.78%;width:5.86%;height:35.1%;border-radius:.5em}
+#overlayLayer #windowSeat span{bottom:42%;transform:translate(-50%,.19em)}
+#overlayLayer #windowSeat:hover span,#overlayLayer #windowSeat:focus-visible span{transform:translate(-50%,0)}
+#windowSeat:before{content:'';position:absolute;top:55%;left:54%;width:.89cqw;aspect-ratio:1/1;transform:rotate(11deg);background:#fffadd;clip-path:polygon(50% 0,58% 39%,100% 50%,58% 60%,50% 100%,41% 60%,0 50%,41% 39%);animation:frost-sign 4.8s ease-in-out infinite}
+@keyframes frost-sign{0%,53%,100%{opacity:0}73%{opacity:.96;scale:1.26}}
+#glassRoom[hidden],#glassRoom .mist-pop[hidden]{display:none}
+#glassRoom{position:absolute;inset:0;outline:0;isolation:isolate;overflow:hidden;z-index:40;color:#ffefc3;font:500 1.12cqw/1.53 var(--palace);background:#21384a;animation:open-clock .448s ease both;text-rendering:optimizeLegibility}
+#glassRoom .mist-playfield,#glassRoom .mist-stage,#glassRoom .mist-stage>*{display:block;position:absolute;inset:0;width:100%;height:100%;user-select:none;pointer-events:none}
+#glassRoom .mist-playfield{isolation:isolate}
+#glassRoom #fogWrite{position:absolute;inset:4.35% 9.31% 22.42%;touch-action:none;cursor:crosshair;-webkit-tap-highlight-color:transparent;outline:0;user-select:none;-webkit-user-select:none}
+#glassRoom #fogWrite:focus-visible{outline:2px solid #fff3cb88;outline-offset:-.33cqw}
+#glassRoom .mist-tools{position:absolute;bottom:3.75%;left:24.6%;right:24.6%;display:flex;align-items:stretch;justify-content:center;gap:.473cqw}
+#glassRoom button{min-width:0;flex-shrink:0;backdrop-filter:none;border:1px solid #fae7bc9e;border-radius:.22em;background:linear-gradient(#2c3b39f2,#102726f7);color:#fff3cd;box-shadow:0 .137em .39em #210d0780,inset 0 0 0 .11em #f7da8e0f;font:inherit;line-height:1.49;padding:.53em .943em;white-space:nowrap;letter-spacing:.045em;transition:background .22s}
+#glassRoom button:hover:not(:disabled),#glassRoom button:focus-visible{background:linear-gradient(#45665c,#224138);color:white;border-color:#ffeaaf;outline:1px solid #fff3b694}
+#glassRoom button:disabled{opacity:.57;cursor:default}
+#glassRoom #fogExit{position:absolute;top:4.2%;right:2.77%;background:#102135e8;text-shadow:0 .1em .33em #140d0c;font-size:.95em}
+#glassRoom #fogSave{background:linear-gradient(163deg,#a52937,#711328);border-color:#ffce8a}
+#glassRoom #fogSave:hover{background:#b93740}
+#glassRoom #fogHint{position:absolute;top:78.58%;left:23.5%;width:53%;height:8.09%;margin:0;display:flex;justify-content:center;gap:.869em;align-items:center;white-space:nowrap;color:#ffe7b0;font:400 1.53cqw/1.45 var(--hand);letter-spacing:.112em;text-shadow:0 2px 6px #150909}
+#glassRoom #fogHint:before,#glassRoom #fogHint:after{content:'';width:4.12em;height:1px;background:linear-gradient(90deg,transparent,#fbe39bc9)}
+#glassRoom #fogHint:after{rotate:180deg}
+#glassRoom .mist-pop{position:absolute;left:50%;bottom:21.6%;transform:translateX(-50%);display:flex;align-items:center;gap:.65em;padding:.87em;background:#09202ef7;border:1px solid #fff1bd9e;border-radius:.26em;box-shadow:0 .23em 1.62em #05162b59;text-align:center;animation:fog-lift .185s ease-out both}
+#glassRoom .mist-pop:after{content:'';position:absolute;top:100%;left:50%;border:solid transparent;border-width:.54em;border-top-color:#10293b}
+#glassRoom .mist-pop button{background:transparent;box-shadow:none;padding:.46em .88em}
+#glassRoom .mist-pop small{display:block;font:400 .83em/1.4 var(--palace);letter-spacing:.04em;color:#d4eadf}
+#glassRoom [aria-expanded=true]{outline:1px solid #ffc67a;outline-offset:.14em}
+#glassRoom .mist-pop button svg{display:block;margin:auto auto .33em;width:2.24em;height:1.61em;stroke:#ffdd91;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+@keyframes fog-lift{from{opacity:0;translate:0 .31em}}
+@container(max-width:850px){
+  #frame .atlas-extras{top:4.7%;left:3.3%;font-size:1.28cqw}
+  #glassRoom{font-size:1.53cqw}
+  #glassRoom .mist-tools{bottom:3.1%;gap:.53cqw}
+  #glassRoom button{padding:.51em .655em}
+  #glassRoom #fogHint{font-size:1.72cqw;letter-spacing:.064em}
+}
+@container(max-width:670px){
+  #frame .atlas-extras{font-size:1.53cqw}
+  #glassRoom{font-size:1.94cqw}
+  #glassRoom .mist-tools{bottom:2.44%;gap:.63cqw}
+  #glassRoom button{padding:.43em .548em}
+  #glassRoom #fogHint{font:500 1.93cqw/1.2 var(--palace);letter-spacing:.033em}
+  #glassRoom #fogHint:before,#glassRoom #fogHint:after{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #windowSeat:before,#glassRoom,#glassRoom .mist-pop{animation:none}
+}
+
+#glassRoom #fogStudio[hidden],#glassRoom #fogStudio [hidden],#glassRoom button[hidden]{display:none}
+#fogStudio{display:grid;place-items:center;position:absolute;inset:0;background:#0613228a;z-index:5;pointer-events:auto;font:500 max(1.15cqw,10px)/1.53 var(--palace)}
+#fogStudio .pane-editor{border:1px solid #e6c490b3;background:radial-gradient(ellipse at 48% -15%,#295060,#172938 57%,#0d1d2b);color:#fff3ce;padding:2.4em 3em 2.64em;width:46em;max-width:89cqw;text-align:center;box-shadow:0 1.6em 6em #020d25a1,inset 0 0 0 .24em #142330,inset 0 0 0 calc(.24em + 1px) #fbdd964d;animation:fog-lift .19s ease-out both}
+#fogStudio .mist-label{font:.81em/1.53 Georgia,serif;letter-spacing:.31em;color:#e7c386}
+#fogStudio h2{font:400 2.03em/1.43 var(--hand);color:#fff4d8;margin:.45em 0;letter-spacing:.07em}
+#fogStudio input{width:100%;display:block;box-sizing:border-box;font:500 1.17em/1.6 var(--palace);color:#fff8df;text-align:center;background:#061b29a6;border:0;border-bottom:1px solid #ffdfa186;border-radius:0;padding:.52em .7em;outline:none}
+#fogStudio input:focus{border-bottom-color:#fff1b7}
+#fogStudio input::placeholder{color:#e2dacf}
+#fogStudio small{font-size:.92em;letter-spacing:.04em;display:block;margin:1.04em auto;color:#e9dfc9}
+#fogStudio progress{height:.46em;width:89%;display:block;margin:1.34em auto 0;border-radius:.32em;accent-color:#ffc978}
+#fogStudio .pane-buttons{display:flex;justify-content:center;gap:1em;margin-top:1.46em}
+#glassRoom #fogStudio button{padding:.49em 1.28em}
+#glassRoom #fogMake{background:linear-gradient(140deg,#a52937,#711328);border-color:#ffce8a}
+@container(max-width:670px){
+ #fogStudio .pane-editor{padding:1.36em 1.75em 1.65em}
+ #fogStudio h2{font-size:1.51em}
+ #fogStudio input{font-size:1.05em}
+ #fogStudio .pane-buttons{margin-top:.89em}
+ #glassRoom .mist-pop{gap:.47em;padding:.6em}
+ #glassRoom .mist-pop button{padding:.46em .83em}
+}

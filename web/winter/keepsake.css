@@ -1,0 +1,43 @@
+/* The writing table is reachable only after entering the house. */
+#frame #skyGlobe{position:absolute;bottom:2.9%;left:2.6%;z-index:5;font:500 1cqw/1.49 var(--palace);padding:.51em 1em;color:#ffe9ba;border-color:#ffe7c476;background:linear-gradient(133deg,#112f32ea,#284138e3);backdrop-filter:none}
+#frame #skyGlobe:is(:hover,:focus-visible){background:#772538}
+#frame .quiet #skyGlobe,#frame #skyGlobe[hidden],#frame #snowglobe[hidden],#frame #snowglobe [hidden]{display:none}
+#frame #snowglobe{position:absolute;inset:0;isolation:isolate;overflow:hidden;z-index:85;background:#0d192b;color:#ffecc6;font:500 1cqw/1.48 var(--palace);outline:0;animation:open-glass .28s ease-out}
+@keyframes open-glass{from{opacity:0}to{opacity:1}}
+.snow-image,.snow-image img,.glass-reel,.glass-reel video,.glass-words{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
+.glass-drift{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#frame #snowglobe .dome-touch{position:absolute;left:26.3%;top:6.48%;width:47.4%;height:66.8%;clip-path:ellipse(50% 62% at 50% 62%);padding:0;background:none;backdrop-filter:none;box-shadow:none;border:0;touch-action:none;transform:none;cursor:grab}
+#frame #snowglobe .dome-touch:active{cursor:grabbing}
+#frame #snowglobe .dome-touch:focus-visible{background:radial-gradient(ellipse at 50% 62%,transparent 59%,#fdb85531)}
+#frame #snowglobe .tour-return{position:absolute;top:3.3%;font:inherit;background:#101729c7;padding:.53em 1em;color:#ffedc5}
+#frame #snowglobe .tour-return:hover{background:#762637}
+#glassExit{left:2.48%}#glassSkip{right:2.48%}
+#domeTip{position:absolute;left:2.42%;top:13%;font:500 1.014em/1.65 var(--palace);max-width:16.5%;pointer-events:none;text-shadow:0 2px 6px #000;letter-spacing:.08em}
+#domeTip:not(:empty){padding:.77em 1.17em;border-left:2px solid #deb376;background:linear-gradient(100deg,#081022ed,#171929af);animation:open-glass .42s ease-in-out}
+#frame #snowglobe:not(.projection) #glassSkip,#snowglobe:not(.settled) :is(.glass-drift,.glass-words,.glass-tools,.dome-touch),#frame #snowglobe.editing .glass-tools{display:none}
+#snowglobe.settled .glass-words{animation:open-glass 1.42s ease-in-out}
+#snowglobe .glass-tools,#snowglobe .dome-form{position:absolute;bottom:2.58%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.61em;padding:0;white-space:nowrap;animation:open-glass .7s ease-out}
+#frame #snowglobe .glass-tools button,#frame #snowglobe .dome-form button{font:inherit;padding:.59em 1.21em;box-shadow:0 2px .83em #17060380}
+#frame #snowglobe .tour-key:not(.chosen):not(:hover){background:#10232fec}
+#snowglobe .dome-form input{font:inherit;color:#ffe1a0;letter-spacing:.043em;width:32.5em;background:#081025f5;border:1px solid #ffdf97b0;outline:none;padding:.62em 1em}
+#frame #snowglobe button:disabled{opacity:.6}
+#snowglobe .dome-form input::placeholder{color:#dacaac}
+#frame [aria-busy="true"]{cursor:progress}
+@media (max-width:980px){
+  #frame #skyGlobe{font-size:1.45cqw;padding:.47em .76em;left:2%}
+  #frame #snowglobe{font-size:1.38cqw}
+  #frame #snowglobe .glass-tools,#frame #snowglobe .dome-form{bottom:1.86%}
+  #frame #snowglobe .glass-tools button,#frame #snowglobe .dome-form button{padding:.49em .94em}
+  #domeTip{left:2.29%;max-width:20.9%;top:14.5%}
+}
+@media(max-width:630px){
+  #frame #snowglobe{font-size:1.82cqw}
+  #frame #skyGlobe{left:1.44%;bottom:3.2%;width:10.85%;padding:.46em .33em;white-space:normal;line-height:1.38}
+  #frame #snowglobe .glass-tools,#frame #snowglobe .dome-form{bottom:1.2%}
+  #frame #snowglobe .dome-form input{width:24em}
+  #frame #snowglobe .glass-tools button,#frame #snowglobe .dome-form button{padding:.45em .82em}
+  #domeTip{top:16.34%;max-width:21.57%;line-height:1.56}
+  #domeTip:not(:empty){padding:.66em}
+  #roomPortal .atlas-links{gap:.42em}
+  #roomPortal .atlas-links .tour-key{padding:.51em .81em}
+}
